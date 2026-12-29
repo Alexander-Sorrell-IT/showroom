@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
 """showroom — interactive live demo & public log verifier for Alexander-Sorrell-IT.
 
-Run all 5 top public programs, pick a themed path, run individual tools live
-(auto-cloning from github.com/Alexander-Sorrell-IT), or inspect and SHA-256
-verify the committed verbatim public execution logs offline.
+Run all 6 top public programs, pick a themed path, run individual tools live
+(auto-cloning from github.com/Alexander-Sorrell-IT), pit local/CLI/API models
+in parallel against Absence Ledger (opt-in hardware & model check), or inspect
+and SHA-256 verify the committed verbatim public execution logs offline.
 
 Usage:
-    ./showroom                      Interactive path & tool picker
-    ./showroom --all                Run all 5 programs live
+    ./showroom                      Interactive path, tool & model picker
+    ./showroom --all                Run all 6 programs live (CPU / deterministic)
     ./showroom --path break-it      Run one path (break-it | guard-it | prove-it)
-    ./showroom --tool hexbreaker    Run specific tool(s) by slug or number (1-5)
+    ./showroom --tool hexbreaker    Run specific tool(s) by slug or number (1-6)
+    ./showroom --probe-env          Opt-in local hardware & model capability card
+    ./showroom --challenge          Opt-in hardware/model check + parallel Absence Ledger showdown
+    ./showroom --challenge ollama:qwen3:8b cli:claude  Run models in parallel vs CPU reference
     ./showroom --logs               Read committed verbatim public logs offline
     ./showroom --logs sentinel      Read one tool's verbatim public log offline
     ./showroom --verify-logs        Verify logs/ against logs/SHA256SUMS + manifest
-    ./showroom --capture-logs       Re-run all 5 live and refresh logs/ + SHA256SUMS
+    ./showroom --capture-logs       Re-run all 6 live and refresh logs/ + SHA256SUMS
     ./showroom --split              Two-terminal tmux mode (program left, notes right)
     ./showroom --list               List all programs, paths, and public repo URLs
 """
@@ -39,6 +43,10 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import model_runner  # noqa: E402
+
 DEFAULT_REPOS_DIR = HERE / ".showroom_repos"
 DEFAULT_VENV_DIR = HERE / ".showroom_venv"
 LOGS_DIR = HERE / "logs"
@@ -290,9 +298,9 @@ _STARRECKON_STAR_DEMO = (
 TRACKS: List[Track] = [
     Track(
         slug="break-it",
-        name="Break It — Evals & Forensics",
-        summary="Benchmark harnesses honestly and audit forensic evidence chains.",
-        tools=["verdict-bench", "hexbreaker"],
+        name="Break It — Evals, Forensics & Hardened ML",
+        summary="Benchmark harnesses honestly, verify forensic chains, and defeat raw-feature ML baselines.",
+        tools=["verdict-bench", "hexbreaker", "absence-ledger"],
     ),
     Track(
         slug="guard-it",
@@ -535,6 +543,44 @@ TOOLS: List[ToolSpec] = [
                 display_cmd="node src/cli.mjs prove",
                 doing="Inspecting whether this OS allows sandbox-exec / unshare -rn no-egress confinement",
                 means="Prints exact confinement commands if supported, or explicitly refuses to fake a proof if restricted",
+            ),
+        ],
+    ),
+    ToolSpec(
+        number=6,
+        slug="absence-ledger",
+        repo_name="absence-ledger",
+        track="break-it",
+        tagline="Verify past claims from destroyed write masks alone — deterministic CPU ML benchmark",
+        claim="Reference trajectory-inversion + fading-residue model scores F1 = 0.8652 (AUC = 0.8992, "
+        "+0.1985 above the 2/3 floor) in <0.1s on CPU, while raw Linear (0.4894) and GBT (0.5032) "
+        "baselines stay below the floor.",
+        scope="Runs 100% offline on CPU with zero LLM or API key required. Optional opt-in model "
+        "challenge mode (`./showroom --challenge`) lets you pit local Ollama models, subscription "
+        "CLIs (Claude, Codex, Gemini, Copilot, OpenCode), or API models in parallel against it.",
+        meaning=[
+            "Every ledger write destroys 24 of 48 slots and erases the entry value—no copy, no hash. "
+            "Evidence survives only in the shaped hole across the downstream writes.",
+            "This demo runs the deterministic unit/anti-leakage suite and evaluates all baselines "
+            "against the 13.5 KB CPU reference model on 3,000 held-out ledgers.",
+        ],
+        runtime="python",
+        python_imports=["pytest", "numpy", "pandas", "sklearn", "scipy", "torch"],
+        pip_packages=["pytest>=8", "numpy", "pandas", "scikit-learn", "scipy", "torch"],
+        steps=[
+            StepSpec(
+                label="Run invariant, CPU determinism & anti-leakage test suite",
+                command=["{python}", "-m", "pytest", "-q"],
+                display_cmd="python3 -m pytest -q",
+                doing="Verifying 2/3 analytical floor, baseline bounds, reference F1/AUC, CPU byte-determinism, and zero generator imports",
+                means="Confirms the benchmark floor, determinism, and zero data leakage in code",
+            ),
+            StepSpec(
+                label="Run deterministic CPU benchmark (baselines vs reference)",
+                command=["{python}", "demo.py"],
+                display_cmd="python3 demo.py",
+                doing="Scoring degenerate controls, raw Linear/GBT baselines, and the 13.5 KB reference model across 3,000 held-out ledgers on CPU",
+                means="Plain baselines stay below the 0.6667 floor (reward 0.0) while the reference model reaches F1 0.8652 / AUC 0.8992 on CPU",
             ),
         ],
     ),
@@ -968,7 +1014,7 @@ def view_public_logs(tools: Sequence[ToolSpec]) -> int:
 
 # --- Listing & interactive menu ---------------------------------------------
 def print_list() -> None:
-    print(rule(f"SHOWROOM — {GITHUB_OWNER} Top 5 Public Programs"))
+    print(rule(f"SHOWROOM — {GITHUB_OWNER} Top {len(TOOLS)} Public Programs"))
     print(f"\n{BOLD}Paths:{R}")
     for idx, tr in enumerate(TRACKS, start=1):
         print(f"  {ACCENT}{idx}. {tr.slug:<10}{R} {BOLD}{tr.name}{R}")
@@ -1019,24 +1065,39 @@ def interactive_menu(repos_dir: Path, venv_dir: Path, allow_install: bool, refre
         print(f"  {BOLD}Models propose; deterministic execution owns the verdict.{R}")
         print(f"  {DIM}Every tool below is a public repo on https://github.com/{GITHUB_OWNER}{R}")
         print()
-        print(f"  {ACCENT}[A]{R} Run ALL 5 programs live")
+        print(f"  {ACCENT}[A]{R} Run ALL {len(TOOLS)} programs live {DIM}(deterministic CPU, zero LLM needed){R}")
         for idx, tr in enumerate(TRACKS, start=1):
             print(
                 f"  {ACCENT}[{idx}]{R} Path: {BOLD}{tr.name}{R}  {DIM}({', '.join(tr.tools)}){R}"
             )
-        print(f"  {ACCENT}[P]{R} Pick specific program(s) to run live")
+        print(f"  {ACCENT}[P]{R} Pick specific program(s) to run live {DIM}(1-{len(TOOLS)}){R}")
+        print(
+            f"  {ACCENT}[M]{R} Absence Ledger Model Showdown "
+            f"{DIM}(opt-in hardware/model scan + CPU / Ollama / Claude / Copilot / API in parallel){R}"
+        )
         print(f"  {ACCENT}[L]{R} View my committed public raw logs {DIM}(offline, zero installs){R}")
         print(f"  {ACCENT}[V]{R} Verify public logs integrity {DIM}(SHA-256 manifest){R}")
         print(f"  {ACCENT}[Q]{R} Quit")
         print()
         try:
-            choice = input(f"{BOLD}Choose a path [A/1/2/3/P/L/V/Q]: {R}").strip().lower()
+            choice = input(f"{BOLD}Choose a path [A/1/2/3/P/M/L/V/Q]: {R}").strip().lower()
         except (EOFError, KeyboardInterrupt):
             print()
             return 0
 
         if choice in ("q", "quit", "exit"):
             return 0
+        if choice == "m":
+            run_absence_challenge(
+                specs=None,
+                repos_dir=repos_dir,
+                venv_dir=venv_dir,
+                allow_install=allow_install,
+                refresh_repos=refresh_repos,
+                workers=4,
+                interactive=True,
+            )
+            continue
         if choice == "v":
             verify_public_logs()
             continue
@@ -1076,10 +1137,43 @@ def interactive_menu(repos_dir: Path, venv_dir: Path, allow_install: bool, refre
                 print(f"{BAD}{exc}{R}")
                 continue
         else:
-            print(f"{WARN}Unknown option {choice!r}. Pick A, 1, 2, 3, P, L, V, or Q.{R}")
+            print(f"{WARN}Unknown option {choice!r}. Pick A, 1, 2, 3, P, M, L, V, or Q.{R}")
             continue
 
         run_tools_sequence(chosen, repos_dir, venv_dir, allow_install, refresh_repos)
+
+
+def run_absence_challenge(
+    specs: Optional[Sequence[str]],
+    repos_dir: Path,
+    venv_dir: Path,
+    allow_install: bool,
+    refresh_repos: bool,
+    workers: int = 4,
+    interactive: bool = False,
+) -> int:
+    """Run Absence Ledger in CPU mode or parallel showdown against local/CLI/API models."""
+    tool = TOOL_BY_SLUG["absence-ledger"]
+    repo_path = ensure_repo(tool, repos_dir, refresh=refresh_repos)
+    python_bin = resolve_python_for_tool(tool, venv_dir, allow_install=allow_install)
+
+    if interactive and not specs:
+        res = model_runner.interactive_model_setup(repo_path, python_bin)
+        if res is None:
+            return 0
+    else:
+        targets = [model_runner.parse_model_spec(s) for s in (specs or [])]
+        res = model_runner.run_parallel_absence_challenge(
+            repo_path,
+            python_bin,
+            targets=targets,
+            max_workers=workers,
+            on_progress=lambda msg: print(f"  {DIM}{msg}{R}"),
+        )
+    print()
+    print(model_runner.format_challenge_leaderboard(res))
+    print()
+    return 0
 
 
 def run_tools_sequence(
@@ -1167,11 +1261,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="showroom",
         description=(
-            f"Interactive live demo & public log verifier for {GITHUB_OWNER}'s top 5 public repos: "
-            "run them all, pick a path, or inspect/verify the committed verbatim public logs."
+            f"Interactive live demo & public log verifier for {GITHUB_OWNER}'s top {len(TOOLS)} public repos: "
+            "run them all, pick a path, run an opt-in parallel model showdown, or inspect/verify the committed verbatim public logs."
         ),
     )
-    parser.add_argument("--all", action="store_true", help="run all 5 programs live")
+    parser.add_argument("--all", action="store_true", help=f"run all {len(TOOLS)} programs live")
     parser.add_argument(
         "--path",
         metavar="TRACK",
@@ -1181,7 +1275,27 @@ def build_parser() -> argparse.ArgumentParser:
         "--tool",
         nargs="+",
         metavar="SLUG_OR_NUM",
-        help="run specific tool(s) live by slug or number (1-5)",
+        help=f"run specific tool(s) live by slug or number (1-{len(TOOLS)})",
+    )
+    parser.add_argument(
+        "--probe-env",
+        action="store_true",
+        help="opt-in inspection of local hardware, Ollama models, subscription CLIs, and API env var presence",
+    )
+    parser.add_argument(
+        "--challenge",
+        nargs="*",
+        metavar="MODEL_SPEC",
+        help=(
+            "run Absence Ledger showdown (no args = consent-first interactive setup; "
+            "or pass specs in parallel: ollama:<model> cli:<claude|codex|gemini|copilot|opencode> api:<provider>:<model>)"
+        ),
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=4,
+        help="max parallel workers for --challenge (default: 4)",
     )
     parser.add_argument(
         "--logs",
@@ -1239,6 +1353,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.list:
         print_list()
         return 0
+
+    if args.probe_env:
+        info = model_runner.probe_environment()
+        print(model_runner.format_capability_card(info))
+        return 0
+
+    if args.challenge is not None:
+        return run_absence_challenge(
+            specs=args.challenge,
+            repos_dir=args.repos_dir,
+            venv_dir=args.venv_dir,
+            allow_install=not args.no_install,
+            refresh_repos=args.refresh_repos,
+            workers=max(1, args.workers),
+            interactive=(len(args.challenge) == 0 and sys.stdin.isatty()),
+        )
 
     if args.verify_logs:
         return verify_public_logs()

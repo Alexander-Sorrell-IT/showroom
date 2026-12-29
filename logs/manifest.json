@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "captured_utc": "2026-12-29T18:18:38Z",
+  "captured_utc": "2026-12-29T18:40:04Z",
   "github_account": "Alexander-Sorrell-IT",
   "environment": {
     "os": "Linux",
@@ -21,35 +21,35 @@
           "label": "Regenerate World 1 (seed 20261120)",
           "command": "python3 world/build_world.py",
           "exit_code": 0,
-          "duration_s": 0.11
+          "duration_s": 0.13
         },
         {
           "label": "Verify world freeze hashes",
           "command": "python3 -c '<verify world/FREEZE_world1.json sha256 hashes>'",
           "exit_code": 0,
-          "duration_s": 0.04
+          "duration_s": 0.07
         },
         {
           "label": "Independent solver (25/25) & empty baseline (0/25)",
           "command": "python3 -I world/selfcheck/independent_solver.py + world/grade_world.py (25 tasks + empty check)",
           "exit_code": 0,
-          "duration_s": 1.49
+          "duration_s": 1.42
         },
         {
           "label": "Recompute Arm A (OmniCLI) vs Arm B (Harness\u00b2) table",
           "command": "python3 world/report.py results/world1_A_B_results.jsonl",
           "exit_code": 0,
-          "duration_s": 0.29
+          "duration_s": 0.24
         },
         {
           "label": "Recompute Arm AF2 (OmniCLI + deterministic gates) table",
           "command": "python3 world/report.py results/world1_AF2_results.jsonl",
           "exit_code": 0,
-          "duration_s": 0.18
+          "duration_s": 0.11
         }
       ],
       "log_file": "logs/verdict-bench/run.log",
-      "log_sha256": "8df9d92dd04730c623c995c81b8302883c85a54e5bfa4fb2c513aa18e8883845",
+      "log_sha256": "15cb7503c6cb8b4951967af3ecfc0ea172a2bd4ab8aead616c2c13f1365dd056",
       "log_bytes": 5236
     },
     {
@@ -63,17 +63,17 @@
           "label": "Run deterministic judge & anti-tamper test suite",
           "command": "PYTHONPATH=src python3 -m pytest -q",
           "exit_code": 0,
-          "duration_s": 4.94
+          "duration_s": 5.91
         },
         {
           "label": "Verify all 5 NIST CFReDS transcript hash chains",
           "command": "PYTHONPATH=src python3 -m hexbreaker.cli verify --transcript samples/nist_fsm_run/run{1..5}/transcript.jsonl",
           "exit_code": 0,
-          "duration_s": 1.61
+          "duration_s": 1.99
         }
       ],
       "log_file": "logs/hexbreaker/run.log",
-      "log_sha256": "fe304880391df1038ebf01aef0f837bc6b71f347670e94cef71c84155d508de5",
+      "log_sha256": "5f9b23c626e0fc68360c1adff7ad5040c353fae51d8f10de6d31dc7d3c713ea4",
       "log_bytes": 1397
     },
     {
@@ -87,17 +87,17 @@
           "label": "Run RoboTruth engine & scanner test suite",
           "command": "PYTHONPATH=src python3 -m pytest -q  (in robotruth/)",
           "exit_code": 0,
-          "duration_s": 1.2
+          "duration_s": 1.42
         },
         {
           "label": "Audit a deceptive PR live (zero LLM calls)",
           "command": "PYTHONPATH=src python3 -c 'audit_diff(claim=\"only settings\", diff=removes csrfProtection())'",
           "exit_code": 0,
-          "duration_s": 0.29
+          "duration_s": 0.36
         }
       ],
       "log_file": "logs/robotruth/run.log",
-      "log_sha256": "2a137046fd5f59e4265ecd7167992f6e0aed663553dcb4951d3c3e28744bd140",
+      "log_sha256": "aa670ca80ad8ca3141021d38b0aa60f65220dec6edb907aee06ef10175ea7cfa",
       "log_bytes": 939
     },
     {
@@ -111,17 +111,17 @@
           "label": "Run Sentinel policy & interceptor test suite",
           "command": "python3 -m pytest -q",
           "exit_code": 0,
-          "duration_s": 1.26
+          "duration_s": 1.29
         },
         {
           "label": "Run guardrail OFF (0/100) vs ON (100/100) demo",
           "command": "python3 -m sentinel.run",
           "exit_code": 0,
-          "duration_s": 0.22
+          "duration_s": 0.27
         }
       ],
       "log_file": "logs/sentinel/run.log",
-      "log_sha256": "a6c8b81391bdf2898e1cf1dbde4f67c0fb8481af90c9591e3a2cdc4bfb92d5e2",
+      "log_sha256": "d6782121404bca8c26c33ca8f88666e72777bfec5ed013f79737b92b9a4564ba",
       "log_bytes": 2405
     },
     {
@@ -135,13 +135,13 @@
           "label": "Run zero-dependency privacy, redaction, star & determinism tests",
           "command": "node --test tests/{privacy,redact,verify,star,determinism,scorecard-verify,confine,adversarial}.test.mjs",
           "exit_code": 0,
-          "duration_s": 2.53
+          "duration_s": 3.0
         },
         {
           "label": "Render deterministic 5-axis skill star (fixture)",
           "command": "node -e 'import(\"./src/star.mjs\").then(({renderStar}) => console.log(renderStar([5.0,4.6,4.8,4.4,4.5], {color:false})))'",
           "exit_code": 0,
-          "duration_s": 0.08
+          "duration_s": 0.09
         },
         {
           "label": "Honest OS-level no-egress confinement check",
@@ -151,8 +151,32 @@
         }
       ],
       "log_file": "logs/starreckon/run.log",
-      "log_sha256": "ef66da4e59c464da70336e60c99e296f78f7b54ff799d939b4772cd40199a0fa",
-      "log_bytes": 45716
+      "log_sha256": "78bc00a6a7d502fef35feeb78be22811edc93d0ee86c57ebc733b834d03066a6",
+      "log_bytes": 45729
+    },
+    {
+      "slug": "absence-ledger",
+      "repo_url": "https://github.com/Alexander-Sorrell-IT/absence-ledger",
+      "commit_sha": "686be642dfe84c8e451ec8b3d9b8861a48469e06",
+      "commit_date": "2026-12-29T12:36:51-06:00",
+      "passed": true,
+      "steps": [
+        {
+          "label": "Run invariant, CPU determinism & anti-leakage test suite",
+          "command": "python3 -m pytest -q",
+          "exit_code": 0,
+          "duration_s": 5.16
+        },
+        {
+          "label": "Run deterministic CPU benchmark (baselines vs reference)",
+          "command": "python3 demo.py",
+          "exit_code": 0,
+          "duration_s": 3.22
+        }
+      ],
+      "log_file": "logs/absence-ledger/run.log",
+      "log_sha256": "65ba23be7d266612444acb311c672a2d253bc7d15d23d32bdee95d84b0c36bfc",
+      "log_bytes": 1426
     }
   ]
 }

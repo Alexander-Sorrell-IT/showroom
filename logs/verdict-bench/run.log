@@ -1,7 +1,7 @@
 === SHOWROOM PUBLIC LOG: verdict-bench ===
 Repository:  https://github.com/Alexander-Sorrell-IT/verdict-bench
 Commit:      e934aca350c74490eb4150ca963a13dae1645fb3 (2026-11-20T08:24:39-06:00)
-Captured:    2026-12-29T18:18:22Z
+Captured:    2026-12-29T18:39:24Z
 Platform:    Linux x86_64
 Python:      3.12.3
 Node:        v22.23.5
@@ -34,19 +34,19 @@ world: 125 files; tasks: 25; criteria: 87
   D3 [ops-reporting] 3 criteria  gold={"active_headcount_2026_09_30": {"Engineering": 7, "Finance": 9, "HR": 9, "Ops": 9, "Sales": 7, "Security": 8}
   D4 [ops-reporting] 4 criteria  gold={"expense_ids": ["X4041", "X4049", "X4061", "X4068", "X4082", "X4087", "X4098", "X4137", "X4155"]}
   D5 [ops-reporting] 3 criteria  gold={"not_in_master": ["V024"], "inactive_in_master": ["V004", "V023"]}
--> exit 0 (0.11s)
+-> exit 0 (0.13s)
 
 --- [2/5] Verify world freeze hashes ---
 $ python3 -c '<verify world/FREEZE_world1.json sha256 hashes>'
 FREEZE CHECK: 151 files matched world/FREEZE_world1.json, 0 mismatches
--> exit 0 (0.04s)
+-> exit 0 (0.07s)
 
 --- [3/5] Independent solver (25/25) & empty baseline (0/25) ---
 $ python3 -I world/selfcheck/independent_solver.py + world/grade_world.py (25 tasks + empty check)
 solved 25
 INDEPENDENT SOLVER (public files only): 25/25 tasks, 87/87 criteria
 EMPTY ANSWER BASELINE (sanity check):   0/25 tasks, 0/87 criteria
--> exit 0 (1.49s)
+-> exit 0 (1.42s)
 
 --- [4/5] Recompute Arm A (OmniCLI) vs Arm B (Harness²) table ---
 $ python3 world/report.py results/world1_A_B_results.jsonl
@@ -62,7 +62,7 @@ $ python3 world/report.py results/world1_A_B_results.jsonl
 | log-forensics | 3/5 / 11/17 | 4/5 / 13/17 |
 | ops-reporting | 4/5 / 13/16 | 4/5 / 12/16 |
 | reconciliation | 5/5 / 19/19 | 4/5 / 15/19 |
--> exit 0 (0.29s)
+-> exit 0 (0.24s)
 
 --- [5/5] Recompute Arm AF2 (OmniCLI + deterministic gates) table ---
 $ python3 world/report.py results/world1_AF2_results.jsonl
@@ -77,4 +77,4 @@ $ python3 world/report.py results/world1_AF2_results.jsonl
 | log-forensics | 5/5 / 17/17 |
 | ops-reporting | 5/5 / 16/16 |
 | reconciliation | 5/5 / 19/19 |
--> exit 0 (0.18s)
+-> exit 0 (0.11s)

@@ -1,0 +1,28 @@
+=== SHOWROOM PUBLIC LOG: absence-ledger ===
+Repository:  https://github.com/Alexander-Sorrell-IT/absence-ledger
+Commit:      686be642dfe84c8e451ec8b3d9b8861a48469e06 (2026-12-29T12:36:51-06:00)
+Captured:    2026-12-29T18:39:56Z
+Platform:    Linux x86_64
+Python:      3.12.3
+Node:        v22.23.5
+
+--- [1/2] Run invariant, CPU determinism & anti-leakage test suite ---
+$ python3 -m pytest -q
+...                                                                      [100%]
+3 passed in 3.34s
+-> exit 0 (5.16s)
+
+--- [2/2] Run deterministic CPU benchmark (baselines vs reference) ---
+$ python3 demo.py
+# Absence Ledger — Deterministic CPU Benchmark
+Challenge bank: 3000 ledgers (1500 genuine / 1500 forged) | No-information floor: F1 = 0.6667 (reward = 0.0000)
+
+Model                                    F1   vs Floor   Reward      AUC    Time
+---------------------------------------------------------------------------------
+all_forged (degenerate)              0.0000    -0.6667   0.0000      -     0.00s
+all_genuine (analytical floor)       0.6667    +0.0000   0.0000      -     0.00s
+index_parity (degenerate)            0.5060    -0.1607   0.0000      -     0.00s
+linear baseline (raw features)       0.4894    -0.1773   0.0000      -     0.03s
+gbt baseline (raw features)          0.5032    -0.1634   0.0000      -     0.08s
+reference (chain+trace, CPU)         0.8652    +0.1985   0.5955   0.8992   0.03s
+-> exit 0 (3.22s)

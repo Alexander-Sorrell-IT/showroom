@@ -1,7 +1,7 @@
 === SHOWROOM PUBLIC LOG: starreckon ===
 Repository:  https://github.com/Alexander-Sorrell-IT/starreckon
 Commit:      5e017b2aaef0d1fc0bfba939522b8df70f64042b (2026-12-15T13:54:36-06:00)
-Captured:    2026-12-29T18:18:36Z
+Captured:    2026-12-29T18:39:39Z
 Platform:    Linux x86_64
 Python:      3.12.3
 Node:        v22.23.5
@@ -13,595 +13,595 @@ TAP version 13
 # Subtest: adversarial: tokenCount rejects everything that is not a clean integer
 ok 1 - adversarial: tokenCount rejects everything that is not a clean integer
   ---
-  duration_ms: 2.637387
+  duration_ms: 2.225061
   type: 'test'
   ...
 # Subtest: adversarial: tokenCount accepts only safe integers
 ok 2 - adversarial: tokenCount accepts only safe integers
   ---
-  duration_ms: 0.577694
+  duration_ms: 0.686806
   type: 'test'
   ...
 # Subtest: adversarial: clawspring survives JSON with wrong types everywhere
 ok 3 - adversarial: clawspring survives JSON with wrong types everywhere
   ---
-  duration_ms: 5.349862
+  duration_ms: 8.550427
   type: 'test'
   ...
 # Subtest: adversarial: clawspring handles massive numbers without crashing
 ok 4 - adversarial: clawspring handles massive numbers without crashing
   ---
-  duration_ms: 1.746027
+  duration_ms: 2.324009
   type: 'test'
   ...
 # Subtest: adversarial: claude orphans handles corrupted config files
 ok 5 - adversarial: claude orphans handles corrupted config files
   ---
-  duration_ms: 2.51168
+  duration_ms: 3.095389
   type: 'test'
   ...
 # Subtest: adversarial: claude orphans duplicate detection by inode
 ok 6 - adversarial: claude orphans duplicate detection by inode
   ---
-  duration_ms: 1.498545
+  duration_ms: 2.467778
   type: 'test'
   ...
 # Subtest: adversarial: lmstudio handles malformed conversation files
 ok 7 - adversarial: lmstudio handles malformed conversation files
   ---
-  duration_ms: 4.388582
+  duration_ms: 7.755729
   type: 'test'
   ...
 # Subtest: adversarial: copilot chat handles truncated and oversized files
 ok 8 - adversarial: copilot chat handles truncated and oversized files
   ---
-  duration_ms: 3.325909
+  duration_ms: 3.282593
   type: 'test'
   ...
 # Subtest: adversarial: history reader handles malformed JSONL
 ok 9 - adversarial: history reader handles malformed JSONL
   ---
-  duration_ms: 3.617924
+  duration_ms: 2.598021
   type: 'test'
   ...
 # Subtest: adversarial: sanitizeModel rejects everything that looks suspicious
 ok 10 - adversarial: sanitizeModel rejects everything that looks suspicious
   ---
-  duration_ms: 9.448911
+  duration_ms: 11.926947
   type: 'test'
   ...
 # Subtest: adversarial: sanitizeModel accepts valid model IDs
 ok 11 - adversarial: sanitizeModel accepts valid model IDs
   ---
-  duration_ms: 0.675539
+  duration_ms: 0.560396
   type: 'test'
   ...
 # Subtest: adversarial: creditUsage handles malicious usage objects
 ok 12 - adversarial: creditUsage handles malicious usage objects
   ---
-  duration_ms: 1.132581
+  duration_ms: 0.65776
   type: 'test'
   ...
 # Subtest: adversarial: creditUsage deduplication with max values
 ok 13 - adversarial: creditUsage deduplication with max values
   ---
-  duration_ms: 0.42475
+  duration_ms: 0.265753
   type: 'test'
   ...
 # Subtest: adversarial: emptyStats creates isolated state
 ok 14 - adversarial: emptyStats creates isolated state
   ---
-  duration_ms: 0.374401
+  duration_ms: 0.293823
   type: 'test'
   ...
 # Subtest: adversarial: deeply nested structures don't cause stack overflow
 ok 15 - adversarial: deeply nested structures don't cause stack overflow
   ---
-  duration_ms: 1.96116
+  duration_ms: 1.377232
   type: 'test'
   ...
 # Subtest: adversarial: circular reference attempts in JSON
 ok 16 - adversarial: circular reference attempts in JSON
   ---
-  duration_ms: 2.220189
+  duration_ms: 1.538227
   type: 'test'
   ...
 # Subtest: adversarial: unicode bomb and encoding tricks
 ok 17 - adversarial: unicode bomb and encoding tricks
   ---
-  duration_ms: 3.22552
+  duration_ms: 2.332242
   type: 'test'
   ...
 # Subtest: adversarial: missing directories and permission errors
 ok 18 - adversarial: missing directories and permission errors
   ---
-  duration_ms: 1.496643
+  duration_ms: 1.694144
   type: 'test'
   ...
 # Subtest: adversarial: timestamp edge cases and timezone attacks
 ok 19 - adversarial: timestamp edge cases and timezone attacks
   ---
-  duration_ms: 2.508684
+  duration_ms: 2.752205
   type: 'test'
   ...
 # Subtest: detectConfinement reports platform, available modes, and honest notes
 ok 20 - detectConfinement reports platform, available modes, and honest notes
   ---
-  duration_ms: 7.48962
+  duration_ms: 1.417764
   type: 'test'
   ...
 # Subtest: sandboxProfile denies the network explicitly and allows the rest
 ok 21 - sandboxProfile denies the network explicitly and allows the rest
   ---
-  duration_ms: 0.489052
+  duration_ms: 0.395935
   type: 'test'
   ...
 # Subtest: the profile actually parses under sandbox-exec
 ok 22 - the profile actually parses under sandbox-exec # SKIP
   ---
-  duration_ms: 0.37735
+  duration_ms: 0.173931
   type: 'test'
   ...
 # Subtest: buildProofCommand is an inspectable one-line shell command
 ok 23 - buildProofCommand is an inspectable one-line shell command # SKIP
   ---
-  duration_ms: 0.186611
+  duration_ms: 4.297416
   type: 'test'
   ...
 # Subtest: the confined command SETS STARRECKON_CONFINEMENT, so a confined run is not logged as unconfined
 ok 24 - the confined command SETS STARRECKON_CONFINEMENT, so a confined run is not logged as unconfined # SKIP
   ---
-  duration_ms: 0.19513
+  duration_ms: 0.214962
   type: 'test'
   ...
 # Subtest: runConfined spawns the command inside confinement and streams output
 ok 25 - runConfined spawns the command inside confinement and streams output # SKIP
   ---
-  duration_ms: 0.17952
+  duration_ms: 0.173259
   type: 'test'
   ...
 # Subtest: proveEgressBlocked returns an honest, typed result
 ok 26 - proveEgressBlocked returns an honest, typed result
   ---
-  duration_ms: 56.382575
+  duration_ms: 221.914466
   type: 'test'
   ...
 # Subtest: kernel-verified: probe INSIDE sandbox-exec is refused (exit 0)
 ok 27 - kernel-verified: probe INSIDE sandbox-exec is refused (exit 0) # SKIP
   ---
-  duration_ms: 0.230082
+  duration_ms: 0.285653
   type: 'test'
   ...
 # Subtest: probe outside the sandbox does not claim a kernel refusal it did not see
 ok 28 - probe outside the sandbox does not claim a kernel refusal it did not see
   ---
-  duration_ms: 102.278858
+  duration_ms: 236.30721
   type: 'test'
   ...
 # Subtest: the intentional-egress exception is statically detectable by name
 ok 29 - the intentional-egress exception is statically detectable by name
   ---
-  duration_ms: 1.138173
+  duration_ms: 1.033984
   type: 'test'
   ...
 # Subtest: byCountThenKey is a total order — equal counts never tie
 ok 30 - byCountThenKey is a total order — equal counts never tie
   ---
-  duration_ms: 16.531967
+  duration_ms: 17.777571
   type: 'test'
   ...
 # Subtest: discovery order is sorted on whatever filesystem it lands on
 ok 31 - discovery order is sorted on whatever filesystem it lands on
   ---
-  duration_ms: 7.528565
+  duration_ms: 8.478695
   type: 'test'
   ...
 # Subtest: two scans of the same corpus produce byte-identical reports
 ok 32 - two scans of the same corpus produce byte-identical reports
   ---
-  duration_ms: 856.647685
+  duration_ms: 1179.993127
   type: 'test'
   ...
 # Subtest: the report does not depend on the order the filesystem returns files
 ok 33 - the report does not depend on the order the filesystem returns files
   ---
-  duration_ms: 685.578157
+  duration_ms: 693.280779
   type: 'test'
   ...
 # Subtest: a renamed file does not change the report, only its position on disk
 ok 34 - a renamed file does not change the report, only its position on disk
   ---
-  duration_ms: 739.702478
+  duration_ms: 708.797066
   type: 'test'
   ...
 # Subtest: accountPseudonym is stable, machine-independent, and collision-resistant
 ok 35 - accountPseudonym is stable, machine-independent, and collision-resistant
   ---
-  duration_ms: 4.590959
+  duration_ms: 3.67433
   type: 'test'
   ...
 # Subtest: maskIdentities replaces every address in free text, consistently
 ok 36 - maskIdentities replaces every address in free text, consistently
   ---
-  duration_ms: 2.013924
+  duration_ms: 2.050855
   type: 'test'
   ...
 # Subtest: findEmail reports the first hit with its offset and carries no lastIndex state
 ok 37 - findEmail reports the first hit with its offset and carries no lastIndex state
   ---
-  duration_ms: 1.64027
+  duration_ms: 1.863211
   type: 'test'
   ...
 # Subtest: maskText masks a stack trace — the crash output people paste into bug reports
 ok 38 - maskText masks a stack trace — the crash output people paste into bug reports
   ---
-  duration_ms: 3.089332
+  duration_ms: 3.562837
   type: 'test'
   ...
 # Subtest: maskPath removes the username from a MANGLED path, not only a /Users/ path
 ok 39 - maskPath removes the username from a MANGLED path, not only a /Users/ path
   ---
-  duration_ms: 1.857476
+  duration_ms: 2.154182
   type: 'test'
   ...
 # Subtest: what maskPath leaves behind, output-scrub does not flag (shared threshold)
 ok 40 - what maskPath leaves behind, output-scrub does not flag (shared threshold)
   ---
-  duration_ms: 5.199843
+  duration_ms: 4.603982
   type: 'test'
   ...
 # Subtest: stats page carries pseudonyms, never addresses, unless --show-accounts
 ok 41 - stats page carries pseudonyms, never addresses, unless --show-accounts
   ---
-  duration_ms: 24.164647
+  duration_ms: 35.923731
   type: 'test'
   ...
 # Subtest: the page TITLE is masked like the body — a screenshot must not out-leak the page
 ok 42 - the page TITLE is masked like the body — a screenshot must not out-leak the page
   ---
-  duration_ms: 7.260586
+  duration_ms: 11.189319
   type: 'test'
   ...
 # Subtest: the page pseudonymises addresses from ANY blob, including a foreign --fleet file
 ok 43 - the page pseudonymises addresses from ANY blob, including a foreign --fleet file
   ---
-  duration_ms: 1.732323
+  duration_ms: 2.30853
   type: 'test'
   ...
 # Subtest: the page states what it discloses: project names + the identity policy
 ok 44 - the page states what it discloses: project names + the identity policy
   ---
-  duration_ms: 2.790815
+  duration_ms: 2.82644
   type: 'test'
   ...
 # Subtest: the transcript heuristic fires in .html and .svg, not just .json
 ok 45 - the transcript heuristic fires in .html and .svg, not just .json
   ---
-  duration_ms: 3.9163
+  duration_ms: 7.239759
   type: 'test'
   ...
 # Subtest: a transcript hidden in a markup ATTRIBUTE is caught too
 ok 46 - a transcript hidden in a markup ATTRIBUTE is caught too
   ---
-  duration_ms: 1.559078
+  duration_ms: 3.132925
   type: 'test'
   ...
 # Subtest: markup extraction skips code and geometry, so a real page does not false-positive
 ok 47 - markup extraction skips code and geometry, so a real page does not false-positive
   ---
-  duration_ms: 0.475227
+  duration_ms: 0.944275
   type: 'test'
   ...
 # Subtest: the real stats page and card pass the scrub (no false positives on our own output)
 ok 48 - the real stats page and card pass the scrub (no false positives on our own output)
   ---
-  duration_ms: 12.16386
+  duration_ms: 17.463037
   type: 'test'
   ...
 # Subtest: an email in ANY scanned output file is a finding, and the address is not echoed in full
 ok 49 - an email in ANY scanned output file is a finding, and the address is not echoed in full
   ---
-  duration_ms: 2.252678
+  duration_ms: 2.421688
   type: 'test'
   ...
 # Subtest: output-scrub limits describe the real coverage, including what is kept by design
 ok 50 - output-scrub limits describe the real coverage, including what is kept by design
   ---
-  duration_ms: 0.882385
+  duration_ms: 1.151313
   type: 'test'
   ...
 # Subtest: end to end: --accounts --json --page writes NO address; the terminal still shows it
 ok 51 - end to end: --accounts --json --page writes NO address; the terminal still shows it
   ---
-  duration_ms: 515.214387
+  duration_ms: 744.780898
   type: 'test'
   ...
 # Subtest: end to end: --show-accounts writes the raw address, and verify then FAILS loudly
 ok 52 - end to end: --show-accounts writes the raw address, and verify then FAILS loudly
   ---
-  duration_ms: 671.224203
+  duration_ms: 777.427494
   type: 'test'
   ...
 # Subtest: maskProjects finds labels under BOTH shapes and replaces every occurrence
 ok 53 - maskProjects finds labels under BOTH shapes and replaces every occurrence
   ---
-  duration_ms: 1.061007
+  duration_ms: 1.392722
   type: 'test'
   ...
 # Subtest: end to end: without --no-projects the label is in the files (control)
 ok 54 - end to end: without --no-projects the label is in the files (control)
   ---
-  duration_ms: 380.54781
+  duration_ms: 344.269465
   type: 'test'
   ...
 # Subtest: end to end: --no-projects removes the label from EVERY file it writes
 ok 55 - end to end: --no-projects removes the label from EVERY file it writes
   ---
-  duration_ms: 370.343757
+  duration_ms: 447.86238
   type: 'test'
   ...
 # Subtest: a crash prints a MASKED stack — no absolute home path in the trace
 ok 56 - a crash prints a MASKED stack — no absolute home path in the trace
   ---
-  duration_ms: 246.642582
+  duration_ms: 221.717412
   type: 'test'
   ...
 # Subtest: README describes report contents accurately, not 'masked paths only'
 ok 57 - README describes report contents accurately, not 'masked paths only'
   ---
-  duration_ms: 0.65988
+  duration_ms: 1.911787
   type: 'test'
   ...
 # Subtest: redacts provider tokens
 ok 58 - redacts provider tokens
   ---
-  duration_ms: 11.013495
+  duration_ms: 3.270809
   type: 'test'
   ...
 # Subtest: redacts env-style assignments
 ok 59 - redacts env-style assignments
   ---
-  duration_ms: 1.589965
+  duration_ms: 0.917671
   type: 'test'
   ...
 # Subtest: redacts connection-string passwords
 ok 60 - redacts connection-string passwords
   ---
-  duration_ms: 0.476022
+  duration_ms: 0.230232
   type: 'test'
   ...
 # Subtest: redacts 32-byte hex private keys
 ok 61 - redacts 32-byte hex private keys
   ---
-  duration_ms: 0.398865
+  duration_ms: 0.198577
   type: 'test'
   ...
 # Subtest: leaves normal prose alone
 ok 62 - leaves normal prose alone
   ---
-  duration_ms: 0.478852
+  duration_ms: 0.404102
   type: 'test'
   ...
 # Subtest: masks home directory
 ok 63 - masks home directory
   ---
-  duration_ms: 0.775427
+  duration_ms: 0.89671
   type: 'test'
   ...
 # Subtest: an honest signature verifies
 ok 64 - an honest signature verifies
   ---
-  duration_ms: 11.019936
+  duration_ms: 16.136036
   type: 'test'
   ...
 # Subtest: one flipped byte of payload is rejected
 ok 65 - one flipped byte of payload is rejected
   ---
-  duration_ms: 2.806254
+  duration_ms: 7.155654
   type: 'test'
   ...
 # Subtest: one flipped byte of signature is rejected
 ok 66 - one flipped byte of signature is rejected
   ---
-  duration_ms: 2.242935
+  duration_ms: 2.16177
   type: 'test'
   ...
 # Subtest: another fleet's key does not verify this fleet's score
 ok 67 - another fleet's key does not verify this fleet's score
   ---
-  duration_ms: 3.196204
+  duration_ms: 3.450748
   type: 'test'
   ...
 # Subtest: malformed input returns false rather than throwing
 ok 68 - malformed input returns false rather than throwing
   ---
-  duration_ms: 4.735722
+  duration_ms: 4.077863
   type: 'test'
   ...
 # Subtest: re-signing the same payload gives the same bytes
 ok 69 - re-signing the same payload gives the same bytes
   ---
-  duration_ms: 2.555093
+  duration_ms: 2.958669
   type: 'test'
   ...
 # Subtest: an arm's length is a function of its own axis and nothing else
 ok 70 - an arm's length is a function of its own axis and nothing else
   ---
-  duration_ms: 6.718075
+  duration_ms: 4.469561
   type: 'test'
   ...
 # Subtest: the valleys are FIXED — this is the property the arm test does not cover
 ok 71 - the valleys are FIXED — this is the property the arm test does not cover
   ---
-  duration_ms: 1.616489
+  duration_ms: 3.87566
   type: 'test'
   ...
 # Subtest: same total, different distribution => a different silhouette
 ok 72 - same total, different distribution => a different silhouette
   ---
-  duration_ms: 0.558878
+  duration_ms: 0.820565
   type: 'test'
   ...
 # Subtest: level 0 sits on the valley ring, level 5 reaches full extent, and it is monotonic
 ok 73 - level 0 sits on the valley ring, level 5 reaches full extent, and it is monotonic
   ---
-  duration_ms: 1.93609
+  duration_ms: 0.633312
   type: 'test'
   ...
 # Subtest: the hull never self-intersects, at any level combination
 ok 74 - the hull never self-intersects, at any level combination
   ---
-  duration_ms: 0.656169
+  duration_ms: 0.942394
   type: 'test'
   ...
 # Subtest: every inlined star gets its own gradient and filter ids
 ok 75 - every inlined star gets its own gradient and filter ids
   ---
-  duration_ms: 2.397462
+  duration_ms: 2.290103
   type: 'test'
   ...
 # Subtest: a star svg references nothing remote
 ok 76 - a star svg references nothing remote
   ---
-  duration_ms: 1.502996
+  duration_ms: 1.099731
   type: 'test'
   ...
 # Subtest: svg text is escaped, so a footer or title cannot inject markup
 ok 77 - svg text is escaped, so a footer or title cannot inject markup
   ---
-  duration_ms: 0.667409
+  duration_ms: 0.544283
   type: 'test'
   ...
 # Subtest: computeLevels reads a month snapshot bucket, not just the lifetime aggregate
 ok 78 - computeLevels reads a month snapshot bucket, not just the lifetime aggregate
   ---
-  duration_ms: 2.471796
+  duration_ms: 3.520172
   type: 'test'
   ...
 # Subtest: the terminal frame is a fixed-size raster and honours colour being off
 ok 79 - the terminal frame is a fixed-size raster and honours colour being off
   ---
-  duration_ms: 119.496523
+  duration_ms: 112.883618
   type: 'test'
   ...
 # Subtest: the svg's drawn hull is the shared geometry, not its own copy of it
 ok 80 - the svg's drawn hull is the shared geometry, not its own copy of it
   ---
-  duration_ms: 1.181344
+  duration_ms: 1.487009
   type: 'test'
   ...
 # Subtest: changing one axis changes the rendered terminal frame
 ok 81 - changing one axis changes the rendered terminal frame
   ---
-  duration_ms: 72.570007
+  duration_ms: 72.56473
   type: 'test'
   ...
 # Subtest: more work never shortens an arm
 ok 82 - more work never shortens an arm
   ---
-  duration_ms: 1.381089
+  duration_ms: 1.249842
   type: 'test'
   ...
 # Subtest: renderCard clamps hostile levels instead of throwing or printing NaN
 ok 83 - renderCard clamps hostile levels instead of throwing or printing NaN
   ---
-  duration_ms: 36.27705
+  duration_ms: 33.408465
   type: 'test'
   ...
 # Subtest: a model id from a log cannot carry a path, a secret or prose into a snapshot
 ok 84 - a model id from a log cannot carry a path, a secret or prose into a snapshot
   ---
-  duration_ms: 24.874081
+  duration_ms: 29.631171
   type: 'test'
   ...
 # Subtest: axis labels stay inside the canvas instead of rendering clipped
 ok 85 - axis labels stay inside the canvas instead of rendering clipped
   ---
-  duration_ms: 1.536019
+  duration_ms: 1.450639
   type: 'test'
   ...
 # Subtest: the animated star is the same shape, and still has no script in it
 ok 86 - the animated star is the same shape, and still has no script in it
   ---
-  duration_ms: 1.292129
+  duration_ms: 1.179072
   type: 'test'
   ...
 # Subtest: renderStar uses a wider canvas when opts.columns is large
 ok 87 - renderStar uses a wider canvas when opts.columns is large
   ---
-  duration_ms: 173.81274
+  duration_ms: 267.350763
   type: 'test'
   ...
 # Subtest: renderStar defaults to base canvas when columns is absent or narrow
 ok 88 - renderStar defaults to base canvas when columns is absent or narrow
   ---
-  duration_ms: 59.715546
+  duration_ms: 108.183873
   type: 'test'
   ...
 # Subtest: colour on/off does not change row count for any canvas size
 ok 89 - colour on/off does not change row count for any canvas size
   ---
-  duration_ms: 334.862855
+  duration_ms: 292.333203
   type: 'test'
   ...
 # Subtest: renderStar with progress=[1,1,1,1,1] matches rendering with no progress option
 ok 90 - renderStar with progress=[1,1,1,1,1] matches rendering with no progress option
   ---
-  duration_ms: 62.588119
+  duration_ms: 52.825024
   type: 'test'
   ...
 # Subtest: renderStar with progress=undefined matches rendering with no progress option
 ok 91 - renderStar with progress=undefined matches rendering with no progress option
   ---
-  duration_ms: 63.565166
+  duration_ms: 47.780809
   type: 'test'
   ...
 # Subtest: renderStar hull shrinks when progress < 1 for a non-zero arm
 ok 92 - renderStar hull shrinks when progress < 1 for a non-zero arm
   ---
-  duration_ms: 59.665005
+  duration_ms: 46.343125
   type: 'test'
   ...
 # Subtest: renderStar labels always show the target level, not the animated level
 ok 93 - renderStar labels always show the target level, not the animated level
   ---
-  duration_ms: 20.014219
+  duration_ms: 24.761643
   type: 'test'
   ...
 # Subtest: renderStar with progress=0 for all arms still shows labels at full target level
 ok 94 - renderStar with progress=0 for all arms still shows labels at full target level
   ---
-  duration_ms: 30.183899
+  duration_ms: 36.752339
   type: 'test'
   ...
 # Subtest: computeLevelsRaw equals computeLevels for every arm below the ceiling
 ok 95 - computeLevelsRaw equals computeLevels for every arm below the ceiling
   ---
-  duration_ms: 0.840563
+  duration_ms: 0.904535
   type: 'test'
   ...
 # Subtest: a saturated arm reports a raw level above the ceiling, and the clamp still holds
 ok 96 - a saturated arm reports a raw level above the ceiling, and the clamp still holds
   ---
-  duration_ms: 0.380553
+  duration_ms: 0.494821
   type: 'test'
   ...
 # Subtest: two months that both pin at 7.0 are distinguishable by raw level
 ok 97 - two months that both pin at 7.0 are distinguishable by raw level
   ---
-  duration_ms: 0.30451
+  duration_ms: 0.378642
   type: 'test'
   ...
 # Subtest: explainLevels carries raw beside level, and marks the capped arm
 ok 98 - explainLevels carries raw beside level, and marks the capped arm
   ---
-  duration_ms: 1.095839
+  duration_ms: 1.0577
   type: 'test'
   ...
 # Subtest: computeLevelsRaw never returns NaN for hostile input
 ok 99 - computeLevelsRaw never returns NaN for hostile input
   ---
-  duration_ms: 0.698247
+  duration_ms: 0.765027
   type: 'test'
   ...
 # [1m[36mstarreckon verify[0m [2m— check the tool instead of trusting it. Each check prints its own limits: read them.[0m
@@ -628,7 +628,7 @@ ok 99 - computeLevelsRaw never returns NaN for hostile input
 #     [2m- Blind to filesystem egress: a write into a cloud-synced folder leaves the machine with no socket and no line this scan could flag (PROVE-IT.md §6).[0m
 # [1maudit log chain + tripwire hits[0m  [33mSKIP[0m [2m(nothing to inspect — NOT a pass)[0m
 #   no audit logs in this dir (never run, or the dir was removed) — the chain is trivially intact; a deletion is visible only if the run counter kept OUTSIDE the dir survived it, and then it is reported as a break below
-#   no run counter at /tmp/sf-verify-5vuQC8/audit-counter.json — deletion of the newest logs cannot be detected (pre-v2 history, or the file was removed)
+#   no run counter at /tmp/sf-verify-L3fktX/audit-counter.json — deletion of the newest logs cannot be detected (pre-v2 history, or the file was removed)
 #   [2mlimits:[0m
 #     [2m- The chain only protects a log that a LATER log still vouches for. Any SUFFIX of the history — the newest log, the newest ten, or all of them — can be rewritten or deleted with a self-consistent result. Hash-chain detection covers edits, deletions and reorderings in the middle of a history whose tail is intact.[0m
 #     [2m- Two gap checks raise the cost of that, and neither is a boundary: the first log on disk must be a genesis log (prev_log_sha256: null), and every log carries a monotonic run_index whose highest value is mirrored in audit-counter.json, OUTSIDE the audit dir — so deleting the oldest, the newest, or all logs leaves a numeric gap. An attacker with write access can edit the counter file too.[0m
@@ -645,7 +645,7 @@ ok 99 - computeLevelsRaw never returns NaN for hostile input
 #     [2m- · Filesystem egress is invisible: a write into a synced folder or network mount leaves the machine with no socket in this process.[0m
 #     [2m- · This is a tripwire for accidental egress, not a security boundary — the boundary is OS confinement (sandbox-exec / network namespace).[0m
 # [1moutput files leak scan (~/.starreckon)[0m  [33mSKIP[0m [2m(nothing to inspect — NOT a pass)[0m
-#   nothing to scrub under /tmp/sf-verify-5vuQC8 — the walk found no readable file anywhere under it (every file, any extension, any depth). Nothing was skipped.
+#   nothing to scrub under /tmp/sf-verify-L3fktX — the walk found no readable file anywhere under it (every file, any extension, any depth). Nothing was skipped.
 #   [2mlimits:[0m
 #     [2m- Pattern checks on the files as they exist NOW: an unknown secret format or a deliberate encoding can slip past, and files already deleted or already synced away are out of reach.[0m
 #     [2m- Covers this data dir only — a --join-fleet directory you pointed somewhere else is not scanned.[0m
@@ -668,289 +668,289 @@ ok 99 - computeLevelsRaw never returns NaN for hostile input
 # Subtest: staticScan passes on a clean tree with intact, pinned allowlisted files
 ok 100 - staticScan passes on a clean tree with intact, pinned allowlisted files
   ---
-  duration_ms: 22.410998
+  duration_ms: 17.523231
   type: 'test'
   ...
 # Subtest: staticScan fails on smuggled fetch in a non-allowlisted file, with file:line
 ok 101 - staticScan fails on smuggled fetch in a non-allowlisted file, with file:line
   ---
-  duration_ms: 4.073532
+  duration_ms: 3.730254
   type: 'test'
   ...
 # Subtest: staticScan fails on other banned APIs outside the allowlist
 ok 102 - staticScan fails on other banned APIs outside the allowlist
   ---
-  duration_ms: 3.874711
+  duration_ms: 4.30245
   type: 'test'
   ...
 # Subtest: staticScan fails when an allowlisted file was gutted (zero hits)
 ok 103 - staticScan fails when an allowlisted file was gutted (zero hits)
   ---
-  duration_ms: 4.00211
+  duration_ms: 4.109899
   type: 'test'
   ...
 # Subtest: staticScan fails when an allowlisted file is missing entirely
 ok 104 - staticScan fails when an allowlisted file is missing entirely
   ---
-  duration_ms: 1.345113
+  duration_ms: 1.256799
   type: 'test'
   ...
 # Subtest: staticScan hard-fails dynamic import with a variable, even in an allowlisted file
 ok 105 - staticScan hard-fails dynamic import with a variable, even in an allowlisted file
   ---
-  duration_ms: 3.837655
+  duration_ms: 3.199813
   type: 'test'
   ...
 # Subtest: staticScan hard-fails template-interpolated dynamic import
 ok 106 - staticScan hard-fails template-interpolated dynamic import
   ---
-  duration_ms: 4.044835
+  duration_ms: 2.695641
   type: 'test'
   ...
 # Subtest: staticScan passes on the REAL package and does not flag verify.mjs itself
 ok 107 - staticScan passes on the REAL package and does not flag verify.mjs itself
   ---
-  duration_ms: 201.093661
+  duration_ms: 185.31416
   type: 'test'
   ...
 # Subtest: shippedFiles honours package.json files[] and reports what does NOT ship
 ok 108 - shippedFiles honours package.json files[] and reports what does NOT ship
   ---
-  duration_ms: 2.310263
+  duration_ms: 2.677124
   type: 'test'
   ...
 # Subtest: staticScan FAILS on a curl exfil in a shipped shell script
 ok 109 - staticScan FAILS on a curl exfil in a shipped shell script
   ---
-  duration_ms: 4.583743
+  duration_ms: 4.493363
   type: 'test'
   ...
 # Subtest: staticScan catches every shell egress token, and clears a clean script
 ok 110 - staticScan catches every shell egress token, and clears a clean script
   ---
-  duration_ms: 3.181143
+  duration_ms: 4.025708
   type: 'test'
   ...
 # Subtest: staticScan FAILS on an npm install hook and on declared dependencies
 ok 111 - staticScan FAILS on an npm install hook and on declared dependencies
   ---
-  duration_ms: 2.368759
+  duration_ms: 3.254866
   type: 'test'
   ...
 # Subtest: staticScan is silent about nothing: unscanned + unshipped files are named
 ok 112 - staticScan is silent about nothing: unscanned + unshipped files are named
   ---
-  duration_ms: 183.280216
+  duration_ms: 220.996375
   type: 'test'
   ...
 # Subtest: a shipped test file may not name a routable host
 ok 113 - a shipped test file may not name a routable host
   ---
-  duration_ms: 4.632387
+  duration_ms: 6.890521
   type: 'test'
   ...
 # Subtest: planting the red team's exact exfil in confine.mjs FAILS the scan
 ok 114 - planting the red team's exact exfil in confine.mjs FAILS the scan
   ---
-  duration_ms: 3.042758
+  duration_ms: 3.922028
   type: 'test'
   ...
 # Subtest: any edit to an allowlisted file fails the pin until it is deliberately re-pinned
 ok 115 - any edit to an allowlisted file fails the pin until it is deliberately re-pinned
   ---
-  duration_ms: 4.723365
+  duration_ms: 6.634507
   type: 'test'
   ...
 # Subtest: a missing pin manifest is a FAIL, not a silently skipped check
 ok 116 - a missing pin manifest is a FAIL, not a silently skipped check
   ---
-  duration_ms: 2.264739
+  duration_ms: 3.461545
   type: 'test'
   ...
 # Subtest: a tripwire that keeps its imports but patches NOTHING fails
 ok 117 - a tripwire that keeps its imports but patches NOTHING fails
   ---
-  duration_ms: 3.082191
+  duration_ms: 5.005349
   type: 'test'
   ...
 # Subtest: stripping the sandbox launcher out of confine.mjs fails
 ok 118 - stripping the sandbox launcher out of confine.mjs fails
   ---
-  duration_ms: 3.369061
+  duration_ms: 4.605199
   type: 'test'
   ...
 # Subtest: staticScan hard-fails the four confirmed evasions
 ok 119 - staticScan hard-fails the four confirmed evasions
   ---
-  duration_ms: 3.014514
+  duration_ms: 4.112864
   type: 'test'
   ...
 # Subtest: createRequire of a network module is caught; of a harmless one is not
 ok 120 - createRequire of a network module is caught; of a harmless one is not
   ---
-  duration_ms: 4.87193
+  duration_ms: 6.435562
   type: 'test'
   ...
 # Subtest: staticScan still says out loud that it is a regex, not a parser
 ok 121 - staticScan still says out loud that it is a regex, not a parser
   ---
-  duration_ms: 144.550758
+  duration_ms: 215.047752
   type: 'test'
   ...
 # Subtest: auditCheck passes on an intact chain with zero tripwire hits
 ok 122 - auditCheck passes on an intact chain with zero tripwire hits
   ---
-  duration_ms: 4.659275
+  duration_ms: 4.713246
   type: 'test'
   ...
 # Subtest: auditCheck fails on a tampered chain
 ok 123 - auditCheck fails on a tampered chain
   ---
-  duration_ms: 1.637994
+  duration_ms: 2.402063
   type: 'test'
   ...
 # Subtest: auditCheck fails when tripwire hits were recorded
 ok 124 - auditCheck fails when tripwire hits were recorded
   ---
-  duration_ms: 1.14584
+  duration_ms: 2.08957
   type: 'test'
   ...
 # Subtest: auditCheck tolerates a missing audit dir
 ok 125 - auditCheck tolerates a missing audit dir
   ---
-  duration_ms: 0.725168
+  duration_ms: 0.978909
   type: 'test'
   ...
 # Subtest: outputScrub catches planted homedir and sk-ant key in nested JSON
 ok 126 - outputScrub catches planted homedir and sk-ant key in nested JSON
   ---
-  duration_ms: 6.325969
+  duration_ms: 8.201222
   type: 'test'
   ...
 # Subtest: outputScrub catches a planted secret in HTML
 ok 127 - outputScrub catches a planted secret in HTML
   ---
-  duration_ms: 3.30556
+  duration_ms: 3.52406
   type: 'test'
   ...
 # Subtest: outputScrub catches a planted username in an SVG
 ok 128 - outputScrub catches a planted username in an SVG
   ---
-  duration_ms: 1.841318
+  duration_ms: 2.248691
   type: 'test'
   ...
 # Subtest: outputScrub flags transcript-sized prose strings in JSON
 ok 129 - outputScrub flags transcript-sized prose strings in JSON
   ---
-  duration_ms: 1.533649
+  duration_ms: 2.237435
   type: 'test'
   ...
 # Subtest: outputScrub passes on clean masked output and on an empty data dir
 ok 130 - outputScrub passes on clean masked output and on an empty data dir
   ---
-  duration_ms: 1.950014
+  duration_ms: 2.71748
   type: 'test'
   ...
 # Subtest: confinementCheck reports availability and prints a runnable proof command
 ok 131 - confinementCheck reports availability and prints a runnable proof command
   ---
-  duration_ms: 8.006474
+  duration_ms: 10.020106
   type: 'test'
   ...
 # Subtest: runVerify tolerates a missing audit dir and returns {ok, checks}
 ok 132 - runVerify tolerates a missing audit dir and returns {ok, checks}
   ---
-  duration_ms: 13.213881
+  duration_ms: 15.145434
   type: 'test'
   ...
 # Subtest: checks that inspected nothing report SKIP, not PASS
 ok 133 - checks that inspected nothing report SKIP, not PASS
   ---
-  duration_ms: 9.724871
+  duration_ms: 11.589892
   type: 'test'
   ...
 # Subtest: outputScrub and auditCheck report how much they inspected
 ok 134 - outputScrub and auditCheck report how much they inspected
   ---
-  duration_ms: 2.130448
+  duration_ms: 3.378553
   type: 'test'
   ...
 # Subtest: checkState maps pass/fail/nothing-inspected onto three distinct states
 ok 135 - checkState maps pass/fail/nothing-inspected onto three distinct states
   ---
-  duration_ms: 0.223573
+  duration_ms: 0.525722
   type: 'test'
   ...
 # Subtest: printVerify shows a SKIP badge and never claims 'all checks passed'
 ok 136 - printVerify shows a SKIP badge and never claims 'all checks passed'
   ---
-  duration_ms: 7.882371
+  duration_ms: 10.895033
   type: 'test'
   ...
 # Subtest: verify prints every TRIPWIRE_LIMITS line verbatim
 ok 137 - verify prints every TRIPWIRE_LIMITS line verbatim
   ---
-  duration_ms: 7.962146
+  duration_ms: 7.822049
   type: 'test'
   ...
 # Subtest: `starreckon verify` prints the tripwire limits too (not just the library)
 ok 138 - `starreckon verify` prints the tripwire limits too (not just the library)
   ---
-  duration_ms: 264.389446
+  duration_ms: 450.486166
   type: 'test'
   ...
 # Subtest: verifyCli returns 0 / 1 / 2 for pass / fail / crash
 ok 139 - verifyCli returns 0 / 1 / 2 for pass / fail / crash
   ---
-  duration_ms: 0.7941
+  duration_ms: 1.321
   type: 'test'
   ...
 # Subtest: `starreckon verify` itself exits 2 when runVerify throws (not 1, not a stack dump)
 ok 140 - `starreckon verify` itself exits 2 when runVerify throws (not 1, not a stack dump)
   ---
-  duration_ms: 250.909062
+  duration_ms: 297.328129
   type: 'test'
   ...
 # Subtest: `starreckon verify` and `node src/verify.mjs` agree on the exit code
 ok 141 - `starreckon verify` and `node src/verify.mjs` agree on the exit code
   ---
-  duration_ms: 667.04243
+  duration_ms: 641.391324
   type: 'test'
   ...
 # Subtest: updatePins writes a manifest that pins exactly the allowlisted files
 ok 142 - updatePins writes a manifest that pins exactly the allowlisted files
   ---
-  duration_ms: 1.712712
+  duration_ms: 1.864339
   type: 'test'
   ...
 # Subtest: the real tree ships a pin manifest that matches the real allowlisted files
 ok 143 - the real tree ships a pin manifest that matches the real allowlisted files
   ---
-  duration_ms: 0.910566
+  duration_ms: 1.106005
   type: 'test'
   ...
 # Subtest: naming a src file *.test.mjs is not a way out of the rules
 ok 144 - naming a src file *.test.mjs is not a way out of the rules
   ---
-  duration_ms: 2.726063
+  duration_ms: 3.055746
   type: 'test'
   ...
 # Subtest: the test-file limit states the consequence, not just the policy
 ok 145 - the test-file limit states the consequence, not just the policy
   ---
-  duration_ms: 141.75168
+  duration_ms: 125.244321
   type: 'test'
   ...
 # Subtest: outputScrub: a many-line JSONL of short values is not prose
 ok 146 - outputScrub: a many-line JSONL of short values is not prose
   ---
-  duration_ms: 2.969894
+  duration_ms: 3.797709
   type: 'test'
   ...
 # Subtest: outputScrub: transcript text inside a JSONL value is still caught
 ok 147 - outputScrub: transcript text inside a JSONL value is still caught
   ---
-  duration_ms: 0.740323
+  duration_ms: 1.528816
   type: 'test'
   ...
 1..147
@@ -961,8 +961,8 @@ ok 147 - outputScrub: transcript text inside a JSONL value is still caught
 # cancelled 0
 # skipped 5
 # todo 0
-# duration_ms 2467.562319
--> exit 0 (2.53s)
+# duration_ms 2912.509049
+-> exit 0 (3.00s)
 
 --- [2/3] Render deterministic 5-axis skill star (fixture) ---
 $ node -e 'import("./src/star.mjs").then(({renderStar}) => console.log(renderStar([5.0,4.6,4.8,4.4,4.5], {color:false})))'
@@ -993,7 +993,7 @@ Deterministic fixture skill levels: [5,4.6,4.8,4.4,4.5]
 
 
                              SKILL POINTS 23.3/35
--> exit 0 (0.08s)
+-> exit 0 (0.09s)
 
 --- [3/3] Honest OS-level no-egress confinement check ---
 $ node src/cli.mjs prove

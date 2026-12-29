@@ -1,7 +1,7 @@
 === SHOWROOM PUBLIC LOG: hexbreaker ===
 Repository:  https://github.com/Alexander-Sorrell-IT/hexbreaker
 Commit:      9e61990a8605d8eeb0525b90c65e985174780534 (2026-08-17T22:45:09-05:00)
-Captured:    2026-12-29T18:18:25Z
+Captured:    2026-12-29T18:39:27Z
 Platform:    Linux x86_64
 Python:      3.12.3
 Node:        v22.23.5
@@ -11,8 +11,8 @@ $ PYTHONPATH=src python3 -m pytest -q
 ..s.......s........................................s.................... [ 38%]
 ........................................................................ [ 76%]
 ...........................................s                             [100%]
-184 passed, 4 skipped in 3.91s
--> exit 0 (4.94s)
+184 passed, 4 skipped in 4.53s
+-> exit 0 (5.91s)
 
 --- [2/2] Verify all 5 NIST CFReDS transcript hash chains ---
 $ PYTHONPATH=src python3 -m hexbreaker.cli verify --transcript samples/nist_fsm_run/run{1..5}/transcript.jsonl
@@ -22,4 +22,4 @@ chain OK: samples/nist_fsm_run/run3/transcript.jsonl  (run with --hmac to also v
 chain OK: samples/nist_fsm_run/run4/transcript.jsonl  (run with --hmac to also verify signature)
 chain OK: samples/nist_fsm_run/run5/transcript.jsonl  (run with --hmac to also verify signature)
 VERIFIED ALL 5/5 NIST CFReDS HASH CHAINS
--> exit 0 (1.61s)
+-> exit 0 (1.99s)
