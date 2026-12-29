@@ -1,0 +1,8 @@
+.showroom_repos/
+.showroom_venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+tmux-*.log
+.DS_Store

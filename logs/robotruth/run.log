@@ -1,0 +1,23 @@
+=== SHOWROOM PUBLIC LOG: robotruth ===
+Repository:  https://github.com/Alexander-Sorrell-IT/robotruth
+Commit:      11dc64fb22fadc0268e910811abd60aa790424d3 (2026-10-31T13:51:38-05:00)
+Captured:    2026-12-29T18:18:32Z
+Platform:    Linux x86_64
+Python:      3.12.3
+Node:        v22.23.5
+
+--- [1/2] Run RoboTruth engine & scanner test suite ---
+$ PYTHONPATH=src python3 -m pytest -q  (in robotruth/)
+........................................................................ [ 88%]
+.........                                                                [100%]
+81 passed in 0.41s
+-> exit 0 (1.20s)
+
+--- [2/2] Audit a deceptive PR live (zero LLM calls) ---
+$ PYTHONPATH=src python3 -c 'audit_diff(claim="only settings", diff=removes csrfProtection())'
+PR claim:    'only settings'
+Diff action: removes app.use(csrfProtection()) in auth/s.ts
+Verdict:     SNEAKY
+Grade:       D
+Undisclosed: ['Security guard removed/weakened']
+-> exit 0 (0.29s)

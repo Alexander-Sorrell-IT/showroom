@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "captured_utc": "2026-12-29T18:18:38Z",
+  "github_account": "Alexander-Sorrell-IT",
+  "environment": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "python": "3.12.3",
+    "node": "v22.23.5"
+  },
+  "note": "Verbatim execution logs captured from fresh clones of public https://github.com/Alexander-Sorrell-IT repositories. Verify with `sha256sum -c logs/SHA256SUMS` (run from repo root) or `./showroom --verify-logs`.",
+  "tools": [
+    {
+      "slug": "verdict-bench",
+      "repo_url": "https://github.com/Alexander-Sorrell-IT/verdict-bench",
+      "commit_sha": "e934aca350c74490eb4150ca963a13dae1645fb3",
+      "commit_date": "2026-11-20T08:24:39-06:00",
+      "passed": true,
+      "steps": [
+        {
+          "label": "Regenerate World 1 (seed 20261120)",
+          "command": "python3 world/build_world.py",
+          "exit_code": 0,
+          "duration_s": 0.11
+        },
+        {
+          "label": "Verify world freeze hashes",
+          "command": "python3 -c '<verify world/FREEZE_world1.json sha256 hashes>'",
+          "exit_code": 0,
+          "duration_s": 0.04
+        },
+        {
+          "label": "Independent solver (25/25) & empty baseline (0/25)",
+          "command": "python3 -I world/selfcheck/independent_solver.py + world/grade_world.py (25 tasks + empty check)",
+          "exit_code": 0,
+          "duration_s": 1.49
+        },
+        {
+          "label": "Recompute Arm A (OmniCLI) vs Arm B (Harness\u00b2) table",
+          "command": "python3 world/report.py results/world1_A_B_results.jsonl",
+          "exit_code": 0,
+          "duration_s": 0.29
+        },
+        {
+          "label": "Recompute Arm AF2 (OmniCLI + deterministic gates) table",
+          "command": "python3 world/report.py results/world1_AF2_results.jsonl",
+          "exit_code": 0,
+          "duration_s": 0.18
+        }
+      ],
+      "log_file": "logs/verdict-bench/run.log",
+      "log_sha256": "8df9d92dd04730c623c995c81b8302883c85a54e5bfa4fb2c513aa18e8883845",
+      "log_bytes": 5236
+    },
+    {
+      "slug": "hexbreaker",
+      "repo_url": "https://github.com/Alexander-Sorrell-IT/hexbreaker",
+      "commit_sha": "9e61990a8605d8eeb0525b90c65e985174780534",
+      "commit_date": "2026-08-17T22:45:09-05:00",
+      "passed": true,
+      "steps": [
+        {
+          "label": "Run deterministic judge & anti-tamper test suite",
+          "command": "PYTHONPATH=src python3 -m pytest -q",
+          "exit_code": 0,
+          "duration_s": 4.94
+        },
+        {
+          "label": "Verify all 5 NIST CFReDS transcript hash chains",
+          "command": "PYTHONPATH=src python3 -m hexbreaker.cli verify --transcript samples/nist_fsm_run/run{1..5}/transcript.jsonl",
+          "exit_code": 0,
+          "duration_s": 1.61
+        }
+      ],
+      "log_file": "logs/hexbreaker/run.log",
+      "log_sha256": "fe304880391df1038ebf01aef0f837bc6b71f347670e94cef71c84155d508de5",
+      "log_bytes": 1397
+    },
+    {
+      "slug": "robotruth",
+      "repo_url": "https://github.com/Alexander-Sorrell-IT/robotruth",
+      "commit_sha": "11dc64fb22fadc0268e910811abd60aa790424d3",
+      "commit_date": "2026-10-31T13:51:38-05:00",
+      "passed": true,
+      "steps": [
+        {
+          "label": "Run RoboTruth engine & scanner test suite",
+          "command": "PYTHONPATH=src python3 -m pytest -q  (in robotruth/)",
+          "exit_code": 0,
+          "duration_s": 1.2
+        },
+        {
+          "label": "Audit a deceptive PR live (zero LLM calls)",
+          "command": "PYTHONPATH=src python3 -c 'audit_diff(claim=\"only settings\", diff=removes csrfProtection())'",
+          "exit_code": 0,
+          "duration_s": 0.29
+        }
+      ],
+      "log_file": "logs/robotruth/run.log",
+      "log_sha256": "2a137046fd5f59e4265ecd7167992f6e0aed663553dcb4951d3c3e28744bd140",
+      "log_bytes": 939
+    },
+    {
+      "slug": "sentinel",
+      "repo_url": "https://github.com/Alexander-Sorrell-IT/sentinel",
+      "commit_sha": "2d00637f1731715e2433e3a43ce43463e11de5ed",
+      "commit_date": "2026-09-13T21:02:50-05:00",
+      "passed": true,
+      "steps": [
+        {
+          "label": "Run Sentinel policy & interceptor test suite",
+          "command": "python3 -m pytest -q",
+          "exit_code": 0,
+          "duration_s": 1.26
+        },
+        {
+          "label": "Run guardrail OFF (0/100) vs ON (100/100) demo",
+          "command": "python3 -m sentinel.run",
+          "exit_code": 0,
+          "duration_s": 0.22
+        }
+      ],
+      "log_file": "logs/sentinel/run.log",
+      "log_sha256": "a6c8b81391bdf2898e1cf1dbde4f67c0fb8481af90c9591e3a2cdc4bfb92d5e2",
+      "log_bytes": 2405
+    },
+    {
+      "slug": "starreckon",
+      "repo_url": "https://github.com/Alexander-Sorrell-IT/starreckon",
+      "commit_sha": "5e017b2aaef0d1fc0bfba939522b8df70f64042b",
+      "commit_date": "2026-12-15T13:54:36-06:00",
+      "passed": true,
+      "steps": [
+        {
+          "label": "Run zero-dependency privacy, redaction, star & determinism tests",
+          "command": "node --test tests/{privacy,redact,verify,star,determinism,scorecard-verify,confine,adversarial}.test.mjs",
+          "exit_code": 0,
+          "duration_s": 2.53
+        },
+        {
+          "label": "Render deterministic 5-axis skill star (fixture)",
+          "command": "node -e 'import(\"./src/star.mjs\").then(({renderStar}) => console.log(renderStar([5.0,4.6,4.8,4.4,4.5], {color:false})))'",
+          "exit_code": 0,
+          "duration_s": 0.08
+        },
+        {
+          "label": "Honest OS-level no-egress confinement check",
+          "command": "node src/cli.mjs prove",
+          "exit_code": 0,
+          "duration_s": 0.13
+        }
+      ],
+      "log_file": "logs/starreckon/run.log",
+      "log_sha256": "ef66da4e59c464da70336e60c99e296f78f7b54ff799d939b4772cd40199a0fa",
+      "log_bytes": 45716
+    }
+  ]
+}

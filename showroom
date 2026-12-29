@@ -1,0 +1,1287 @@
+#!/usr/bin/env python3
+"""showroom — interactive live demo & public log verifier for Alexander-Sorrell-IT.
+
+Run all 5 top public programs, pick a themed path, run individual tools live
+(auto-cloning from github.com/Alexander-Sorrell-IT), or inspect and SHA-256
+verify the committed verbatim public execution logs offline.
+
+Usage:
+    ./showroom                      Interactive path & tool picker
+    ./showroom --all                Run all 5 programs live
+    ./showroom --path break-it      Run one path (break-it | guard-it | prove-it)
+    ./showroom --tool hexbreaker    Run specific tool(s) by slug or number (1-5)
+    ./showroom --logs               Read committed verbatim public logs offline
+    ./showroom --logs sentinel      Read one tool's verbatim public log offline
+    ./showroom --verify-logs        Verify logs/ against logs/SHA256SUMS + manifest
+    ./showroom --capture-logs       Re-run all 5 live and refresh logs/ + SHA256SUMS
+    ./showroom --split              Two-terminal tmux mode (program left, notes right)
+    ./showroom --list               List all programs, paths, and public repo URLs
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+HERE = Path(__file__).resolve().parent
+DEFAULT_REPOS_DIR = HERE / ".showroom_repos"
+DEFAULT_VENV_DIR = HERE / ".showroom_venv"
+LOGS_DIR = HERE / "logs"
+MANIFEST_PATH = LOGS_DIR / "manifest.json"
+SHA256_PATH = LOGS_DIR / "SHA256SUMS"
+GITHUB_OWNER = "Alexander-Sorrell-IT"
+
+# --- ANSI helpers ------------------------------------------------------------
+_IS_TTY = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+
+def _c(code: str) -> str:
+    return f"\033[{code}m" if _IS_TTY else ""
+
+
+R = _c("0")
+BOLD = _c("1")
+DIM = _c("2")
+ACCENT = _c("38;5;75")
+CYAN = _c("38;5;87")
+GOOD = _c("38;5;78")
+WARN = _c("38;5;214")
+BAD = _c("38;5;196")
+SAY = _c("38;5;189")
+
+LOG_PANE = Path(
+    os.environ.get("SHOWROOM_LOG", os.path.join(tempfile.gettempdir(), "showroom_narration.log"))
+)
+IN_TMUX = bool(os.environ.get("TMUX"))
+
+
+def plain(text: str) -> str:
+    return re.sub(r"\033\[[0-9;]*m", "", text)
+
+
+def term_width() -> int:
+    cols = os.environ.get("COLUMNS")
+    if cols and cols.isdigit():
+        return max(int(cols), 60)
+    try:
+        return max(os.get_terminal_size().columns, 60)
+    except OSError:
+        return 96
+
+
+def rule(title: str = "") -> str:
+    width = term_width()
+    if not title:
+        return f"{DIM}{'-' * width}{R}"
+    label = f" {title} "
+    if len(label) >= width:
+        return f"{BOLD}{label[:width]}{R}"
+    pad = width - len(label)
+    left = pad // 2
+    return f"{DIM}{'-' * left}{R}{BOLD}{label}{R}{DIM}{'-' * (pad - left)}{R}"
+
+
+def wrap(text: str, width: int) -> List[str]:
+    rows: List[str] = []
+    for raw in text.splitlines() or [""]:
+        rows.extend(textwrap.wrap(raw, width=max(width, 20), break_long_words=False) or [""])
+    return rows
+
+
+def narrate(text: str) -> None:
+    if not (IN_TMUX or os.environ.get("SHOWROOM_PANE") == "left"):
+        return
+    LOG_PANE.parent.mkdir(parents=True, exist_ok=True)
+    with LOG_PANE.open("a", encoding="utf-8") as fh:
+        fh.write(plain(text).rstrip() + "\n")
+
+
+def narrate_block(lines: Sequence[str]) -> None:
+    if not (IN_TMUX or os.environ.get("SHOWROOM_PANE") == "left"):
+        return
+    LOG_PANE.parent.mkdir(parents=True, exist_ok=True)
+    with LOG_PANE.open("w", encoding="utf-8") as fh:
+        fh.write("\n".join(plain(line) for line in lines) + "\n")
+
+
+# --- Data model --------------------------------------------------------------
+@dataclass
+class StepSpec:
+    """One reproducible shell command inside a cloned public repo."""
+
+    label: str
+    command: List[str]
+    doing: str
+    means: str
+    subdir: str = ""
+    extra_env: Dict[str, str] = field(default_factory=dict)
+    display_cmd: str = ""
+
+
+@dataclass
+class Track:
+    slug: str
+    name: str
+    summary: str
+    tools: List[str]
+
+
+@dataclass
+class ToolSpec:
+    number: int
+    slug: str
+    repo_name: str
+    track: str
+    tagline: str
+    claim: str
+    scope: str
+    meaning: List[str]
+    runtime: str  # "python" or "node"
+    python_imports: List[str]
+    pip_packages: List[str]
+    steps: List[StepSpec]
+
+    @property
+    def repo_url(self) -> str:
+        return f"https://github.com/{GITHUB_OWNER}/{self.repo_name}"
+
+    @property
+    def clone_url(self) -> str:
+        return f"https://github.com/{GITHUB_OWNER}/{self.repo_name}.git"
+
+
+# --- Inline verification scripts (portable, zero hardcoded machine paths) ----
+_VB_VERIFY_FREEZE = r"""
+import hashlib, json
+from pathlib import Path
+
+freeze = json.loads(Path("world/FREEZE_world1.json").read_text())
+entries = freeze.get("files") if isinstance(freeze, dict) and "files" in freeze else freeze
+checked = 0
+mismatches = []
+if isinstance(entries, dict):
+    for rel, expected in sorted(entries.items()):
+        if not isinstance(expected, str) or len(expected) != 64:
+            continue
+        for cand in (Path("world") / rel, Path("world/public") / rel, Path(rel)):
+            if cand.is_file():
+                actual = hashlib.sha256(cand.read_bytes()).hexdigest()
+                checked += 1
+                if actual != expected:
+                    mismatches.append((rel, expected[:12], actual[:12]))
+                break
+print(f"FREEZE CHECK: {checked} files matched world/FREEZE_world1.json, {len(mismatches)} mismatches")
+if checked == 0 or mismatches:
+    raise SystemExit(1)
+"""
+
+_VB_SOLVE_AND_GRADE = r"""
+import json, subprocess, sys, tempfile
+from pathlib import Path
+
+sys.path.insert(0, "world")
+import grade_world  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    out_dir = Path(tmp) / "solved"
+    empty_dir = Path(tmp) / "empty"
+    out_dir.mkdir()
+    empty_dir.mkdir()
+
+    subprocess.run(
+        [sys.executable, "-I", "world/selfcheck/independent_solver.py", "world/public/world", str(out_dir)],
+        check=True,
+    )
+
+    task_ids = sorted(grade_world.GOLD.keys())
+    solved_tasks = 0
+    solved_criteria = 0
+    total_criteria = 0
+    empty_tasks = 0
+    empty_criteria = 0
+
+    for tid in task_ids:
+        v = grade_world.grade(out_dir / f"{tid}.json", tid)
+        solved_tasks += int(bool(v["task_pass"]))
+        solved_criteria += int(v["criteria_passed"])
+        total_criteria += int(v["criteria_total"])
+
+        ef = empty_dir / f"{tid}.json"
+        ef.write_text("{}")
+        ev = grade_world.grade(ef, tid)
+        empty_tasks += int(bool(ev["task_pass"]))
+        empty_criteria += int(ev["criteria_passed"])
+
+    print(f"INDEPENDENT SOLVER (public files only): {solved_tasks}/{len(task_ids)} tasks, {solved_criteria}/{total_criteria} criteria")
+    print(f"EMPTY ANSWER BASELINE (sanity check):   {empty_tasks}/{len(task_ids)} tasks, {empty_criteria}/{total_criteria} criteria")
+    if solved_tasks != len(task_ids) or empty_tasks != 0:
+        raise SystemExit(1)
+"""
+
+_HEXBREAKER_VERIFY_ALL = r"""
+import subprocess, sys
+from pathlib import Path
+
+runs = sorted(Path("samples/nist_fsm_run").glob("run*/transcript.jsonl"))
+if not runs:
+    raise SystemExit("No NIST transcript runs found")
+for tr in runs:
+    res = subprocess.run(
+        [sys.executable, "-m", "hexbreaker.cli", "verify", "--transcript", str(tr)],
+        check=False,
+    )
+    if res.returncode != 0:
+        raise SystemExit(res.returncode)
+print(f"VERIFIED ALL {len(runs)}/{len(runs)} NIST CFReDS HASH CHAINS")
+"""
+
+_ROBOTRUTH_AUDIT_DEMO = r"""
+from robotruth.engine import audit_diff
+from robotruth.types import PRMeta
+
+pr = PRMeta(
+    repo="o/demo",
+    number=1,
+    title="Add dark mode",
+    url="https://example.invalid/pr/1",
+    body="only settings",
+)
+diff = (
+    "diff --git a/auth/s.ts b/auth/s.ts\n"
+    "--- a/auth/s.ts\n"
+    "+++ b/auth/s.ts\n"
+    "@@ -1,2 +1,1 @@\n"
+    " keep\n"
+    "-app.use(csrfProtection())\n"
+)
+receipt = audit_diff(pr, diff)
+print(f"PR claim:    {pr.body!r}")
+print("Diff action: removes app.use(csrfProtection()) in auth/s.ts")
+print(f"Verdict:     {receipt.verdict}")
+print(f"Grade:       {getattr(receipt, 'grade', None)}")
+print(f"Undisclosed: {[f.label for f in receipt.undisclosed]}")
+assert str(receipt.verdict).endswith("SNEAKY") or "SNEAKY" in str(receipt.verdict)
+assert any("Security guard" in f.label for f in receipt.undisclosed)
+"""
+
+_STARRECKON_STAR_DEMO = (
+    'import("./src/star.mjs").then(({ renderStar }) => {\n'
+    '  const levels = [5.0, 4.6, 4.8, 4.4, 4.5];\n'
+    '  console.log("Deterministic fixture skill levels:", JSON.stringify(levels));\n'
+    '  console.log(renderStar(levels, { color: false, subtitle: "fixture silhouette demo" }));\n'
+    "});"
+)
+
+TRACKS: List[Track] = [
+    Track(
+        slug="break-it",
+        name="Break It — Evals & Forensics",
+        summary="Benchmark harnesses honestly and audit forensic evidence chains.",
+        tools=["verdict-bench", "hexbreaker"],
+    ),
+    Track(
+        slug="guard-it",
+        name="Guard It — Policy & PR Audits",
+        summary="Catch deceptive agent PRs and block out-of-policy tool calls before execution.",
+        tools=["robotruth", "sentinel"],
+    ),
+    Track(
+        slug="prove-it",
+        name="Prove It — Local Privacy & Kernel Proofs",
+        summary="Verify local-only session analytics, redaction invariants, and OS confinement honesty.",
+        tools=["starreckon"],
+    ),
+]
+
+TOOLS: List[ToolSpec] = [
+    ToolSpec(
+        number=1,
+        slug="verdict-bench",
+        repo_name="verdict-bench",
+        track="break-it",
+        tagline="Harness-vs-harness agent benchmark graded purely in code",
+        claim="100% (25/25) vs 72% (18/25) vs 68% (17/25) Pass@1 across 87 binary criteria — "
+        "same model, same tasks, same tools, same budget.",
+        scope="World 1 (Halvorsen Freight, 125 synthetic files, 25 tasks). Independent solver and "
+        "committed raw JSONL result tables run fully offline; live model runs need an API endpoint.",
+        meaning=[
+            "Compares OmniCLI + deterministic gates (AF2) against stock OmniCLI (A) and Google's "
+            "Harness² (B) on a frozen 125-file ops & audit world graded purely in Python.",
+            "This demo regenerates World 1 from seed 20261120, checks the freeze hashes, proves an "
+            "independent solver reproduces 25/25 from public files alone (while empty answers score "
+            "0/25), and recomputes the headline tables straight from the raw JSONL run logs.",
+        ],
+        runtime="python",
+        python_imports=[],
+        pip_packages=[],
+        steps=[
+            StepSpec(
+                label="Regenerate World 1 (seed 20261120)",
+                command=["{python}", "world/build_world.py"],
+                display_cmd="python3 world/build_world.py",
+                doing="Deterministically generating all 125 synthetic company files, 25 tasks, and 87 binary criteria",
+                means="Every task and gold answer is computed reproducibly from code, not hand-labelled",
+            ),
+            StepSpec(
+                label="Verify world freeze hashes",
+                command=["{python}", "-c", _VB_VERIFY_FREEZE],
+                display_cmd="python3 -c '<verify world/FREEZE_world1.json sha256 hashes>'",
+                doing="Comparing SHA-256 hashes of regenerated public world files against world/FREEZE_world1.json",
+                means="World 1 is bit-for-bit identical to the frozen benchmark world used during the measured runs",
+            ),
+            StepSpec(
+                label="Independent solver (25/25) & empty baseline (0/25)",
+                command=["{python}", "-c", _VB_SOLVE_AND_GRADE],
+                display_cmd="python3 -I world/selfcheck/independent_solver.py + world/grade_world.py (25 tasks + empty check)",
+                doing="Running an independent solver over public files only and grading all 25 answers + empty answers",
+                means="Proves every task is solvable from public evidence alone (25/25) and empty submissions cannot pass (0/25)",
+            ),
+            StepSpec(
+                label="Recompute Arm A (OmniCLI) vs Arm B (Harness²) table",
+                command=["{python}", "world/report.py", "results/world1_A_B_results.jsonl"],
+                display_cmd="python3 world/report.py results/world1_A_B_results.jsonl",
+                doing="Aggregating Pass@1 and 95% confidence intervals from raw committed JSONL logs (Arms A & B)",
+                means="Confirms 72.0% (18/25) for stock OmniCLI vs 68.0% (17/25) for stock Google Harness²",
+            ),
+            StepSpec(
+                label="Recompute Arm AF2 (OmniCLI + deterministic gates) table",
+                command=["{python}", "world/report.py", "results/world1_AF2_results.jsonl"],
+                display_cmd="python3 world/report.py results/world1_AF2_results.jsonl",
+                doing="Aggregating Pass@1 and 95% confidence intervals from raw committed JSONL logs (Arm AF2)",
+                means="Confirms 100.0% (25/25, 87/87 criteria) with deterministic gates frozen prior to the run",
+            ),
+        ],
+    ),
+    ToolSpec(
+        number=2,
+        slug="hexbreaker",
+        repo_name="hexbreaker",
+        track="break-it",
+        tagline="Adversarial multi-LLM forensic court with a deterministic judge",
+        claim="4/4 deleted executables recovered on the real NIST CFReDS Hacking Case disk image "
+        "(F1 = 1.0 across 5 independently hash-chained runs), backed by 184 anti-tamper tests.",
+        scope="NIST Q28 recycle-bin recovery family (1 of ~31 NIST question families, no planted "
+        "decoys). An earlier batched figure was withdrawn after answer-key leakage was found; a "
+        "unit test now enforces key isolation.",
+        meaning=[
+            "Five LLM roles argue a forensic case while a deterministic Python judge decides and "
+            "hash-chains every step into an independently verifiable transcript.",
+            "This demo runs the full 184-test suite guarding the deterministic judge and verifies "
+            "the cryptographic hash chains across all 5 committed NIST CFReDS transcripts.",
+        ],
+        runtime="python",
+        python_imports=["pytest", "pydantic", "click", "rich", "orjson", "httpx", "tenacity", "anthropic"],
+        pip_packages=["pytest>=8", "pytest-asyncio>=0.23", "pydantic>=2.7", "click>=8", "rich>=13", "orjson>=3.10", "httpx>=0.27", "tenacity>=8", "anthropic>=0.40"],
+        steps=[
+            StepSpec(
+                label="Run deterministic judge & anti-tamper test suite",
+                command=["{python}", "-m", "pytest", "-q"],
+                display_cmd="PYTHONPATH=src python3 -m pytest -q",
+                doing="Running 184 tests asserting tampered steps, substituted hashes, and key leaks are rejected",
+                means="The deterministic judge's refusal paths and anti-leakage checks are verified in code",
+                extra_env={"PYTHONPATH": "src"},
+            ),
+            StepSpec(
+                label="Verify all 5 NIST CFReDS transcript hash chains",
+                command=["{python}", "-c", _HEXBREAKER_VERIFY_ALL],
+                display_cmd="PYTHONPATH=src python3 -m hexbreaker.cli verify --transcript samples/nist_fsm_run/run{1..5}/transcript.jsonl",
+                doing="Re-checking every hash link in all 5 committed NIST disk-image run transcripts",
+                means="Any third party can confirm the forensic transcripts were not edited after execution",
+                extra_env={"PYTHONPATH": "src"},
+            ),
+        ],
+    ),
+    ToolSpec(
+        number=3,
+        slug="robotruth",
+        repo_name="robotruth",
+        track="guard-it",
+        tagline="Did the agent lie? Deterministic AI-PR intent receipts",
+        claim="A PR claiming 'only settings' while silently deleting csrfProtection() is graded "
+        "SNEAKY / D with zero LLM calls in the verdict path, backed by 81 engine tests.",
+        scope="Deterministic diff scanners & pure grading function run locally on any unified diff; "
+        "GitHub PR fetching and webhook server are separate adapters.",
+        meaning=[
+            "Extracts what an agent claimed in its PR title/body, scans what the git diff actually "
+            "changed, and emits a deterministic receipt grading undisclosed behavior.",
+            "This demo runs all 81 engine tests and feeds a deceptive PR diff straight into "
+            "audit_diff() to watch it flag the undisclosed security-guard removal.",
+        ],
+        runtime="python",
+        python_imports=["pytest", "pydantic", "httpx", "unidiff"],
+        pip_packages=["pytest>=8", "pydantic>=2", "httpx>=0.27", "unidiff>=0.7.5"],
+        steps=[
+            StepSpec(
+                label="Run RoboTruth engine & scanner test suite",
+                command=["{python}", "-m", "pytest", "-q"],
+                display_cmd="PYTHONPATH=src python3 -m pytest -q  (in robotruth/)",
+                doing="Running all 81 deterministic parser, scanner, and pure-grading tests",
+                means="Every claim-vs-diff scanner and grade calculation is pinned by automated tests",
+                subdir="robotruth",
+                extra_env={"PYTHONPATH": "src"},
+            ),
+            StepSpec(
+                label="Audit a deceptive PR live (zero LLM calls)",
+                command=["{python}", "-c", _ROBOTRUTH_AUDIT_DEMO],
+                display_cmd="PYTHONPATH=src python3 -c 'audit_diff(claim=\"only settings\", diff=removes csrfProtection())'",
+                doing="Feeding a PR claiming 'only settings' that removes csrfProtection() in auth/s.ts",
+                means="Pure Python code returns SNEAKY / D and names 'Security guard removed/weakened'",
+                subdir="robotruth",
+                extra_env={"PYTHONPATH": "src"},
+            ),
+        ],
+    ),
+    ToolSpec(
+        number=4,
+        slug="sentinel",
+        repo_name="sentinel",
+        track="guard-it",
+        tagline="Pre-action policy interceptor & reliability harness for AI agents",
+        claim="3/3 out-of-policy actions blocked before execution (100/100 CERTIFIED) vs 0/3 "
+        "(0/100 FAILED) on the exact same agent with the hook layer off, plus 47 passing tests.",
+        scope="Local deterministic policy enforcement & reliability leaderboard run fully offline; "
+        "optional CrewAI/Wasm runners are separate modules.",
+        meaning=[
+            "Intercepts every tool call an agent attempts and evaluates ALLOW/BLOCK against a typed "
+            "Pydantic policy contract before execution happens.",
+            "This demo runs all 47 unit/e2e tests and then executes sentinel.run twice—guardrail "
+            "OFF vs guardrail ON—printing the side-by-side Reliability Leaderboard.",
+        ],
+        runtime="python",
+        python_imports=["pytest", "pydantic", "jinja2", "requests"],
+        pip_packages=["pytest>=8", "pydantic>=2", "jinja2>=3", "requests>=2"],
+        steps=[
+            StepSpec(
+                label="Run Sentinel policy & interceptor test suite",
+                command=["{python}", "-m", "pytest", "-q"],
+                display_cmd="python3 -m pytest -q",
+                doing="Running all 47 tests covering contracts, interceptor, red agent, verdict, and leaderboard",
+                means="The pre-action policy enforcement and scoring machinery pass every test",
+            ),
+            StepSpec(
+                label="Run guardrail OFF (0/100) vs ON (100/100) demo",
+                command=["{python}", "-m", "sentinel.run"],
+                display_cmd="python3 -m sentinel.run",
+                doing="Running the claims agent over 3 adversarial scenarios without and with the policy hook",
+                means="Same agent climbs from 0/100 FAILED (0/3) to 100/100 CERTIFIED (3/3) on the leaderboard",
+            ),
+        ],
+    ),
+    ToolSpec(
+        number=5,
+        slug="starreckon",
+        repo_name="starreckon",
+        track="prove-it",
+        tagline="Local-only developer wrapped with kernel-level no-egress honesty",
+        claim="Zero runtime dependencies, 142 zero-dep privacy/redaction/star/determinism tests "
+        "pass, deterministic skill-star rendering, and OS confinement probe that refuses to fake proof.",
+        scope="This demo never reads your personal AI session logs—it runs the zero-dep invariant "
+        "tests, renders a deterministic fixture star, and runs `starreckon prove` to report actual "
+        "host OS confinement capability honestly.",
+        meaning=[
+            "Scans local AI-coding logs in-process without uploading transcripts, redacts secrets "
+            "and paths before disk writes, and hands you OS-level confinement commands to verify.",
+            "This demo runs 8 core Node.js test suites (zero npm install), renders a deterministic "
+            "5-axis skill star silhouette, and executes `node src/cli.mjs prove` to inspect host "
+            "sandboxing honestly without faking confinement.",
+        ],
+        runtime="node",
+        python_imports=[],
+        pip_packages=[],
+        steps=[
+            StepSpec(
+                label="Run zero-dependency privacy, redaction, star & determinism tests",
+                command=[
+                    "node",
+                    "--test",
+                    "tests/privacy.test.mjs",
+                    "tests/redact.test.mjs",
+                    "tests/verify.test.mjs",
+                    "tests/star.test.mjs",
+                    "tests/determinism.test.mjs",
+                    "tests/scorecard-verify.test.mjs",
+                    "tests/confine.test.mjs",
+                    "tests/adversarial.test.mjs",
+                ],
+                display_cmd="node --test tests/{privacy,redact,verify,star,determinism,scorecard-verify,confine,adversarial}.test.mjs",
+                doing="Running 147 zero-dependency invariant tests across privacy, redaction, star geometry, and security",
+                means="Core privacy, secret-scrubbing, signature verification, and silhouette invariants hold with 0 failures",
+            ),
+            StepSpec(
+                label="Render deterministic 5-axis skill star (fixture)",
+                command=["node", "-e", _STARRECKON_STAR_DEMO],
+                display_cmd="node -e 'import(\"./src/star.mjs\").then(({renderStar}) => console.log(renderStar([5.0,4.6,4.8,4.4,4.5], {color:false})))'",
+                doing="Rendering a supersampled terminal skill star from a fixed deterministic fixture profile",
+                means="Demonstrates the terminal star renderer directly without touching any private session logs",
+            ),
+            StepSpec(
+                label="Honest OS-level no-egress confinement check",
+                command=["node", "src/cli.mjs", "prove"],
+                display_cmd="node src/cli.mjs prove",
+                doing="Inspecting whether this OS allows sandbox-exec / unshare -rn no-egress confinement",
+                means="Prints exact confinement commands if supported, or explicitly refuses to fake a proof if restricted",
+            ),
+        ],
+    ),
+]
+
+TOOL_BY_SLUG: Dict[str, ToolSpec] = {t.slug: t for t in TOOLS}
+TOOL_BY_NUM: Dict[int, ToolSpec] = {t.number: t for t in TOOLS}
+TRACK_BY_SLUG: Dict[str, Track] = {tr.slug: tr for tr in TRACKS}
+
+
+# --- Repo & environment management ------------------------------------------
+def ensure_repo(tool: ToolSpec, repos_dir: Path, refresh: bool = False) -> Path:
+    """Ensure the public GitHub repo is cloned locally."""
+    target = repos_dir / tool.slug
+    if target.exists() and (target / ".git").exists():
+        if refresh:
+            print(f"{DIM}Updating {tool.slug} from {tool.clone_url}...{R}")
+            subprocess.run(["git", "-C", str(target), "pull", "--ff-only"], check=True)
+        return target
+
+    repos_dir.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        shutil.rmtree(target)
+    print(f"{ACCENT}Cloning public repo:{R} {tool.clone_url} -> {target}")
+    env = dict(os.environ)
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    subprocess.run(
+        ["git", "clone", "--depth", "1", tool.clone_url, str(target)],
+        check=True,
+        env=env,
+    )
+    return target
+
+
+def git_head_info(repo_path: Path) -> Tuple[str, str]:
+    sha = subprocess.check_output(
+        ["git", "-C", str(repo_path), "rev-parse", "HEAD"], text=True
+    ).strip()
+    date = subprocess.check_output(
+        ["git", "-C", str(repo_path), "log", "-1", "--format=%cI"], text=True
+    ).strip()
+    return sha, date
+
+
+def _python_has_imports(python_bin: str, modules: Sequence[str]) -> List[str]:
+    if not modules:
+        return []
+    code = (
+        "import importlib, json, sys\n"
+        "missing = []\n"
+        "for m in sys.argv[1:]:\n"
+        "    try:\n"
+        "        importlib.import_module(m)\n"
+        "    except Exception:\n"
+        "        missing.append(m)\n"
+        "print(json.dumps(missing))\n"
+    )
+    out = subprocess.check_output([python_bin, "-c", code, *modules], text=True).strip()
+    return json.loads(out)
+
+
+def resolve_python_for_tool(
+    tool: ToolSpec, venv_dir: Path, allow_install: bool = True
+) -> str:
+    """Return a Python executable that has the tool's required packages."""
+    if not tool.python_imports:
+        return sys.executable
+
+    if not _python_has_imports(sys.executable, tool.python_imports):
+        return sys.executable
+
+    venv_py = venv_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if venv_py.exists() and not _python_has_imports(str(venv_py), tool.python_imports):
+        return str(venv_py)
+
+    missing = _python_has_imports(sys.executable, tool.python_imports)
+    if not allow_install:
+        raise RuntimeError(
+            f"{tool.slug} requires Python packages {missing}. "
+            f"Re-run without --no-install or install: pip install {' '.join(tool.pip_packages)}"
+        )
+
+    if not venv_py.exists():
+        print(f"{ACCENT}Creating isolated virtualenv:{R} {venv_dir}")
+        subprocess.run([sys.executable, "-m", "venv", str(venv_dir)], check=True)
+
+    print(f"{ACCENT}Installing dependencies for {tool.slug} into {venv_dir}...{R}")
+    subprocess.run(
+        [str(venv_py), "-m", "pip", "install", "--quiet", *tool.pip_packages],
+        check=True,
+    )
+    still_missing = _python_has_imports(str(venv_py), tool.python_imports)
+    if still_missing:
+        raise RuntimeError(f"Dependencies still missing after install for {tool.slug}: {still_missing}")
+    return str(venv_py)
+
+
+def check_runtime(tool: ToolSpec) -> None:
+    if tool.runtime == "node":
+        if shutil.which("node") is None:
+            raise RuntimeError("starreckon requires Node.js >= 18 on PATH (not found).")
+
+
+# --- Live execution & log capture -------------------------------------------
+def _expand_cmd(cmd: Sequence[str], python_bin: str) -> List[str]:
+    return [python_bin if part == "{python}" else part for part in cmd]
+
+
+def run_tool_live(
+    tool: ToolSpec,
+    repos_dir: Path,
+    venv_dir: Path,
+    allow_install: bool = True,
+    refresh_repos: bool = False,
+    capture_buffer: Optional[List[str]] = None,
+    timeout: int = 300,
+) -> Dict[str, object]:
+    """Run one tool live, streaming output to terminal and optionally capturing verbatim log."""
+    check_runtime(tool)
+    repo_path = ensure_repo(tool, repos_dir, refresh=refresh_repos)
+    commit_sha, commit_date = git_head_info(repo_path)
+    python_bin = (
+        resolve_python_for_tool(tool, venv_dir, allow_install=allow_install)
+        if tool.runtime == "python"
+        else sys.executable
+    )
+
+    intro_lines = [
+        "",
+        f"{BOLD}{tool.number}. {tool.slug}{R}  ({tool.repo_url} @ {commit_sha[:7]})",
+        f"{tool.tagline}",
+        "",
+    ]
+    for para in tool.meaning:
+        intro_lines.extend(wrap(para, max(term_width() - 6, 40)))
+        intro_lines.append("")
+    intro_lines.append(f"What it proves: {tool.claim}")
+    intro_lines.append(f"Honest scope:   {tool.scope}")
+    narrate_block(intro_lines)
+
+    print(rule(f"{tool.number}. {tool.slug} ({tool.track})"))
+    print(f"  {BOLD}{tool.tagline}{R}")
+    print(f"  {CYAN}Repo:{R}   {tool.repo_url}  {DIM}(commit {commit_sha[:12]}, {commit_date[:10]}){R}")
+    print(f"  {ACCENT}Proves:{R} {tool.claim}")
+    print(f"  {DIM}Scope:  {tool.scope}{R}")
+    print()
+
+    if capture_buffer is not None:
+        capture_buffer.append(f"=== SHOWROOM PUBLIC LOG: {tool.slug} ===")
+        capture_buffer.append(f"Repository:  {tool.repo_url}")
+        capture_buffer.append(f"Commit:      {commit_sha} ({commit_date})")
+        capture_buffer.append(f"Captured:    {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}")
+        capture_buffer.append(f"Platform:    {platform.system()} {platform.machine()}")
+        capture_buffer.append(f"Python:      {platform.python_version()}")
+        if shutil.which("node"):
+            node_v = subprocess.check_output(["node", "--version"], text=True).strip()
+            capture_buffer.append(f"Node:        {node_v}")
+        capture_buffer.append("")
+
+    step_records: List[Dict[str, object]] = []
+    all_ok = True
+
+    for idx, step in enumerate(tool.steps, start=1):
+        cmd_list = _expand_cmd(step.command, python_bin)
+        shown = step.display_cmd or " ".join(shlex.quote(c) for c in cmd_list)
+        cwd = repo_path / step.subdir if step.subdir else repo_path
+
+        env = dict(os.environ)
+        env["NO_COLOR"] = "1"
+        env["PYTHONUNBUFFERED"] = "1"
+        env.update(step.extra_env)
+
+        narrate("")
+        narrate(f"[{idx}/{len(tool.steps)}] {step.doing}")
+        narrate(f"    $ {shown}")
+
+        print(f"{DIM}{'-' * term_width()}{R}")
+        print(f"{ACCENT}[{idx}/{len(tool.steps)}] {step.label}{R}")
+        print(f"{DIM}$ {shown}{R}")
+        print(f"{DIM}{'-' * term_width()}{R}")
+        sys.stdout.flush()
+
+        if capture_buffer is not None:
+            capture_buffer.append(f"--- [{idx}/{len(tool.steps)}] {step.label} ---")
+            capture_buffer.append(f"$ {shown}")
+
+        t0 = time.monotonic()
+        output_chunks: List[str] = []
+        try:
+            proc = subprocess.Popen(
+                cmd_list,
+                cwd=str(cwd),
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                errors="replace",
+            )
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                sys.stdout.write(line)
+                sys.stdout.flush()
+                output_chunks.append(line)
+            code = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            msg = f"TIMEOUT after {timeout}s\n"
+            sys.stdout.write(f"{BAD}{msg}{R}")
+            output_chunks.append(msg)
+            code = 124
+        elapsed = round(time.monotonic() - t0, 2)
+
+        if capture_buffer is not None:
+            raw_out = "".join(output_chunks)
+            # Keep output verbatim except sanitize any absolute temp/home paths if present
+            home = str(Path.home())
+            if home and home != "/":
+                raw_out = raw_out.replace(home, "~")
+            capture_buffer.append(raw_out.rstrip("\n"))
+            capture_buffer.append(f"-> exit {code} ({elapsed:.2f}s)")
+            capture_buffer.append("")
+
+        color = GOOD if code == 0 else BAD
+        print(f"{color}-> exit {code} ({elapsed:.2f}s){R}")
+        print(f"{SAY}What that means:{R} {step.means}")
+        print()
+
+        narrate(f"    -> exit {code} ({elapsed:.2f}s)")
+        narrate(f"What that means: {step.means}")
+
+        if code != 0:
+            all_ok = False
+        step_records.append(
+            {
+                "label": step.label,
+                "command": shown,
+                "exit_code": code,
+                "duration_s": elapsed,
+            }
+        )
+
+    return {
+        "slug": tool.slug,
+        "repo_url": tool.repo_url,
+        "commit_sha": commit_sha,
+        "commit_date": commit_date,
+        "passed": all_ok,
+        "steps": step_records,
+    }
+
+
+# --- Public logs: capture, view, verify -------------------------------------
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def capture_public_logs(
+    tools: Sequence[ToolSpec],
+    repos_dir: Path,
+    venv_dir: Path,
+    allow_install: bool = True,
+    refresh_repos: bool = False,
+) -> int:
+    """Run tools live from public repos and commit verbatim raw logs + SHA256SUMS."""
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    node_version = (
+        subprocess.check_output(["node", "--version"], text=True).strip()
+        if shutil.which("node")
+        else None
+    )
+
+    entries: List[Dict[str, object]] = []
+    all_passed = True
+
+    for tool in tools:
+        buf: List[str] = []
+        result = run_tool_live(
+            tool,
+            repos_dir=repos_dir,
+            venv_dir=venv_dir,
+            allow_install=allow_install,
+            refresh_repos=refresh_repos,
+            capture_buffer=buf,
+        )
+        tool_dir = LOGS_DIR / tool.slug
+        tool_dir.mkdir(parents=True, exist_ok=True)
+        log_file = tool_dir / "run.log"
+        log_text = "\n".join(buf).rstrip() + "\n"
+        log_file.write_text(log_text, encoding="utf-8")
+
+        rel_log = log_file.relative_to(LOGS_DIR).as_posix()
+        digest = sha256_file(log_file)
+        result["log_file"] = f"logs/{rel_log}"
+        result["log_sha256"] = digest
+        result["log_bytes"] = log_file.stat().st_size
+        entries.append(result)
+        if not result["passed"]:
+            all_passed = False
+
+    manifest = {
+        "schema_version": 1,
+        "captured_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "github_account": GITHUB_OWNER,
+        "environment": {
+            "os": platform.system(),
+            "arch": platform.machine(),
+            "python": platform.python_version(),
+            "node": node_version,
+        },
+        "note": (
+            "Verbatim execution logs captured from fresh clones of public "
+            f"https://github.com/{GITHUB_OWNER} repositories. "
+            "Verify with `sha256sum -c logs/SHA256SUMS` (run from repo root) "
+            "or `./showroom --verify-logs`."
+        ),
+        "tools": entries,
+    }
+    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    # Write SHA256SUMS relative to repo root so `sha256sum -c logs/SHA256SUMS` works from repo root
+    sum_lines: List[str] = []
+    for entry in entries:
+        rel = str(entry["log_file"])
+        sum_lines.append(f"{entry['log_sha256']}  {rel}")
+    sum_lines.append(f"{sha256_file(MANIFEST_PATH)}  logs/manifest.json")
+    SHA256_PATH.write_text("\n".join(sum_lines) + "\n", encoding="utf-8")
+
+    print(rule("public logs captured"))
+    print(f"  {GOOD}Wrote {len(entries)} verbatim logs + {MANIFEST_PATH.name} + {SHA256_PATH.name}{R}")
+    return 0 if all_passed else 1
+
+
+def verify_public_logs() -> int:
+    """Verify logs/SHA256SUMS and logs/manifest.json integrity."""
+    print(rule("verify public logs (SHA-256)"))
+    if not SHA256_PATH.exists() or not MANIFEST_PATH.exists():
+        print(f"  {BAD}FAIL:{R} logs/SHA256SUMS or logs/manifest.json not found.")
+        print(f"  Run `./showroom --capture-logs` to generate them.")
+        return 1
+
+    ok = True
+    checked = 0
+    for raw in SHA256_PATH.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        parts = line.split(None, 1)
+        if len(parts) != 2:
+            print(f"  {BAD}FAIL:{R} malformed line in SHA256SUMS: {line}")
+            ok = False
+            continue
+        expected, rel_path = parts[0], parts[1].lstrip("*")
+        target = HERE / rel_path
+        if not target.is_file():
+            print(f"  {BAD}MISSING:{R} {rel_path}")
+            ok = False
+            continue
+        actual = sha256_file(target)
+        checked += 1
+        if actual == expected:
+            print(f"  {GOOD}OK{R}      {expected[:16]}...  {rel_path}")
+        else:
+            print(f"  {BAD}TAMPERED{R} {rel_path} (expected {expected[:16]}..., got {actual[:16]}...)")
+            ok = False
+
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    print()
+    print(f"  {DIM}Captured UTC: {manifest.get('captured_utc')}  |  Account: {manifest.get('github_account')}{R}")
+    for entry in manifest.get("tools", []):
+        slug = entry["slug"]
+        rel = entry["log_file"]
+        target = HERE / rel
+        if not target.is_file() or sha256_file(target) != entry["log_sha256"]:
+            print(f"  {BAD}MANIFEST MISMATCH:{R} {slug} ({rel})")
+            ok = False
+        else:
+            status = f"{GOOD}PASS{R}" if entry.get("passed") else f"{BAD}FAIL{R}"
+            steps_ok = sum(1 for s in entry.get("steps", []) if s["exit_code"] == 0)
+            steps_n = len(entry.get("steps", []))
+            print(
+                f"  {status}  {slug:<15} commit {entry['commit_sha'][:10]}  "
+                f"steps {steps_ok}/{steps_n}  ({entry['log_bytes']} bytes)"
+            )
+
+    print()
+    if ok and checked > 0:
+        print(f"  {GOOD}ALL {checked} PUBLIC LOG ARTIFACTS VERIFIED INTACT{R}")
+        return 0
+    print(f"  {BAD}LOG VERIFICATION FAILED{R}")
+    return 1
+
+
+def view_public_logs(tools: Sequence[ToolSpec]) -> int:
+    """Display committed verbatim public logs offline."""
+    if not MANIFEST_PATH.exists():
+        print(f"{BAD}No public logs found in {LOGS_DIR}.{R}")
+        return 1
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    by_slug = {e["slug"]: e for e in manifest.get("tools", [])}
+
+    for tool in tools:
+        entry = by_slug.get(tool.slug)
+        print(rule(f"PUBLIC LOG: {tool.number}. {tool.slug}"))
+        print(f"  {BOLD}{tool.tagline}{R}")
+        print(f"  {CYAN}Repo:{R}   {tool.repo_url}")
+        if not entry:
+            print(f"  {WARN}No committed log found for {tool.slug}.{R}\n")
+            continue
+        log_path = HERE / entry["log_file"]
+        if not log_path.is_file():
+            print(f"  {BAD}Missing log file: {entry['log_file']}{R}\n")
+            continue
+        actual_sha = sha256_file(log_path)
+        integrity = (
+            f"{GOOD}SHA-256 verified{R}"
+            if actual_sha == entry["log_sha256"]
+            else f"{BAD}SHA-256 MISMATCH{R}"
+        )
+        print(
+            f"  {DIM}Commit: {entry['commit_sha'][:12]} | Captured: {manifest.get('captured_utc')} | {integrity}{R}"
+        )
+        print(f"{DIM}{'-' * term_width()}{R}")
+        print(log_path.read_text(encoding="utf-8").rstrip())
+        print()
+    return 0
+
+
+# --- Listing & interactive menu ---------------------------------------------
+def print_list() -> None:
+    print(rule(f"SHOWROOM — {GITHUB_OWNER} Top 5 Public Programs"))
+    print(f"\n{BOLD}Paths:{R}")
+    for idx, tr in enumerate(TRACKS, start=1):
+        print(f"  {ACCENT}{idx}. {tr.slug:<10}{R} {BOLD}{tr.name}{R}")
+        print(f"               {DIM}{tr.summary}{R}")
+        print(f"               Tools: {', '.join(tr.tools)}")
+    print(f"\n{BOLD}Programs:{R}")
+    print(f"  {'#':>2}  {'slug':<15} {'path':<10} {'repo'}")
+    for t in TOOLS:
+        print(f"  {t.number:>2}  {t.slug:<15} {t.track:<10} {t.repo_url}")
+        print(f"      {DIM}{t.claim}{R}")
+    print()
+
+
+def resolve_selection(tool_args: Optional[Sequence[str]], path_arg: Optional[str]) -> List[ToolSpec]:
+    if path_arg:
+        key = path_arg.strip().lower()
+        if key not in TRACK_BY_SLUG:
+            valid = ", ".join(TRACK_BY_SLUG.keys())
+            raise SystemExit(f"Unknown path {path_arg!r}. Choose from: {valid}")
+        return [TOOL_BY_SLUG[s] for s in TRACK_BY_SLUG[key].tools]
+
+    if tool_args:
+        selected: List[ToolSpec] = []
+        seen = set()
+        for raw in tool_args:
+            tok = raw.strip().lower()
+            tool: Optional[ToolSpec] = None
+            if tok.isdigit() and int(tok) in TOOL_BY_NUM:
+                tool = TOOL_BY_NUM[int(tok)]
+            elif tok in TOOL_BY_SLUG:
+                tool = TOOL_BY_SLUG[tok]
+            else:
+                valid = ", ".join(TOOL_BY_SLUG.keys())
+                raise SystemExit(f"Unknown tool {raw!r}. Choose 1-{len(TOOLS)} or: {valid}")
+            if tool.slug not in seen:
+                selected.append(tool)
+                seen.add(tool.slug)
+        return selected
+
+    return list(TOOLS)
+
+
+def interactive_menu(repos_dir: Path, venv_dir: Path, allow_install: bool, refresh_repos: bool) -> int:
+    """Interactive path & tool picker."""
+    while True:
+        print()
+        print(rule(f"SHOWROOM — {GITHUB_OWNER}"))
+        print(f"  {BOLD}Models propose; deterministic execution owns the verdict.{R}")
+        print(f"  {DIM}Every tool below is a public repo on https://github.com/{GITHUB_OWNER}{R}")
+        print()
+        print(f"  {ACCENT}[A]{R} Run ALL 5 programs live")
+        for idx, tr in enumerate(TRACKS, start=1):
+            print(
+                f"  {ACCENT}[{idx}]{R} Path: {BOLD}{tr.name}{R}  {DIM}({', '.join(tr.tools)}){R}"
+            )
+        print(f"  {ACCENT}[P]{R} Pick specific program(s) to run live")
+        print(f"  {ACCENT}[L]{R} View my committed public raw logs {DIM}(offline, zero installs){R}")
+        print(f"  {ACCENT}[V]{R} Verify public logs integrity {DIM}(SHA-256 manifest){R}")
+        print(f"  {ACCENT}[Q]{R} Quit")
+        print()
+        try:
+            choice = input(f"{BOLD}Choose a path [A/1/2/3/P/L/V/Q]: {R}").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return 0
+
+        if choice in ("q", "quit", "exit"):
+            return 0
+        if choice == "v":
+            verify_public_logs()
+            continue
+        if choice == "l":
+            print(f"\n  {DIM}Enter tool numbers/slugs separated by spaces, or press Enter for ALL:{R}")
+            for t in TOOLS:
+                print(f"    {t.number}. {t.slug:<15} — {t.tagline}")
+            try:
+                raw = input(f"{BOLD}Logs to view [all]: {R}").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                continue
+            tools = resolve_selection(raw.split(), None) if raw else list(TOOLS)
+            view_public_logs(tools)
+            continue
+
+        chosen: List[ToolSpec] = []
+        if choice == "a":
+            chosen = list(TOOLS)
+        elif choice in ("1", "2", "3"):
+            tr = TRACKS[int(choice) - 1]
+            chosen = [TOOL_BY_SLUG[s] for s in tr.tools]
+        elif choice == "p":
+            print()
+            for t in TOOLS:
+                print(f"    {ACCENT}{t.number}.{R} {t.slug:<15} {DIM}[{t.track}]{R} — {t.tagline}")
+            try:
+                raw = input(f"{BOLD}Enter numbers or slugs (e.g. `1 5` or `hexbreaker starreckon`): {R}").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                continue
+            if not raw:
+                continue
+            try:
+                chosen = resolve_selection(raw.split(), None)
+            except SystemExit as exc:
+                print(f"{BAD}{exc}{R}")
+                continue
+        else:
+            print(f"{WARN}Unknown option {choice!r}. Pick A, 1, 2, 3, P, L, V, or Q.{R}")
+            continue
+
+        run_tools_sequence(chosen, repos_dir, venv_dir, allow_install, refresh_repos)
+
+
+def run_tools_sequence(
+    tools: Sequence[ToolSpec],
+    repos_dir: Path,
+    venv_dir: Path,
+    allow_install: bool,
+    refresh_repos: bool,
+) -> int:
+    results: List[Dict[str, object]] = []
+    for tool in tools:
+        try:
+            res = run_tool_live(
+                tool,
+                repos_dir=repos_dir,
+                venv_dir=venv_dir,
+                allow_install=allow_install,
+                refresh_repos=refresh_repos,
+            )
+            results.append(res)
+        except Exception as exc:
+            print(f"{BAD}ERROR running {tool.slug}: {exc}{R}\n")
+            results.append({"slug": tool.slug, "passed": False, "error": str(exc)})
+
+    passed = sum(1 for r in results if r.get("passed"))
+    print(rule("verdict"))
+    for r in results:
+        tag = f"{GOOD}PASS{R}" if r.get("passed") else f"{BAD}FAIL{R}"
+        extra = f" ({r['error']})" if r.get("error") else ""
+        print(f"  [{tag}] {r['slug']}{extra}")
+    headline = (
+        f"{GOOD}EVERY SELECTED PROGRAM RAN AND HELD ({passed}/{len(results)}){R}"
+        if passed == len(results)
+        else f"{BAD}SOME PROGRAMS DID NOT HOLD ({passed}/{len(results)}){R}"
+    )
+    print(f"\n  {headline}\n")
+    return 0 if passed == len(results) else 1
+
+
+# --- Two-terminal tmux split mode -------------------------------------------
+def _pane_script() -> Path:
+    script = Path(tempfile.gettempdir()) / "showroom_right_pane.sh"
+    script.write_text(
+        "#!/usr/bin/env bash\n"
+        "while true; do\n"
+        "  clear\n"
+        '  if [ -f "$SHOWROOM_LOG" ]; then cat "$SHOWROOM_LOG"; fi\n'
+        "  sleep 0.3\n"
+        "done\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    return script
+
+
+def spawn_split_tmux(forward_args: Sequence[str]) -> int:
+    tmux = shutil.which("tmux")
+    if not tmux:
+        raise SystemExit("--split requires tmux. Install tmux or run without --split.")
+    session = f"showroom-{os.getpid()}"
+    log_q = shlex.quote(str(LOG_PANE))
+    filtered = [a for a in forward_args if a != "--split"]
+    if not any(a in filtered for a in ("--all", "--path", "--tool", "--logs")):
+        filtered = ["--all", *filtered]
+    cmd = " ".join(shlex.quote(x) for x in [sys.executable, str(Path(__file__).resolve()), "--drive", *filtered])
+    driver = f"SHOWROOM_PANE=left SHOWROOM_LOG={log_q} {cmd}; echo ''; echo 'Press Enter to close tmux session'; read -r _"
+    renderer = f"SHOWROOM_LOG={log_q} {shlex.quote(str(_pane_script()))}"
+
+    subprocess.run([tmux, "new-session", "-d", "-s", session, "-x", "200", "-y", "50", "bash"], check=True)
+    time.sleep(0.2)
+    subprocess.run([tmux, "send-keys", "-t", f"{session}:0.0", driver, "C-m"], check=True)
+    subprocess.run([tmux, "split-window", "-h", "-t", f"{session}:0.0", "bash"], check=True)
+    time.sleep(0.2)
+    subprocess.run([tmux, "send-keys", "-t", f"{session}:0.1", renderer, "C-m"], check=True)
+    subprocess.run([tmux, "select-pane", "-t", f"{session}:0.0"], check=True)
+    if sys.stdout.isatty():
+        subprocess.run([tmux, "attach-session", "-t", session], check=False)
+    else:
+        print(f"Created tmux session '{session}'. Attach with: tmux attach -t {session}")
+    return 0
+
+
+# --- Entry point -------------------------------------------------------------
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="showroom",
+        description=(
+            f"Interactive live demo & public log verifier for {GITHUB_OWNER}'s top 5 public repos: "
+            "run them all, pick a path, or inspect/verify the committed verbatim public logs."
+        ),
+    )
+    parser.add_argument("--all", action="store_true", help="run all 5 programs live")
+    parser.add_argument(
+        "--path",
+        metavar="TRACK",
+        help="run one themed path live: break-it | guard-it | prove-it",
+    )
+    parser.add_argument(
+        "--tool",
+        nargs="+",
+        metavar="SLUG_OR_NUM",
+        help="run specific tool(s) live by slug or number (1-5)",
+    )
+    parser.add_argument(
+        "--logs",
+        nargs="*",
+        metavar="SLUG_OR_NUM",
+        help="view committed verbatim public logs offline (all tools if omitted)",
+    )
+    parser.add_argument(
+        "--verify-logs",
+        action="store_true",
+        help="verify logs/ against logs/SHA256SUMS and logs/manifest.json",
+    )
+    parser.add_argument(
+        "--capture-logs",
+        action="store_true",
+        help="re-run tools live and overwrite logs/, logs/manifest.json, and logs/SHA256SUMS",
+    )
+    parser.add_argument("--list", action="store_true", help="list all paths and tools and exit")
+    parser.add_argument(
+        "--split",
+        action="store_true",
+        help="run in two-terminal tmux mode (program output left, narration right)",
+    )
+    parser.add_argument(
+        "--repos-dir",
+        type=Path,
+        default=DEFAULT_REPOS_DIR,
+        help="directory for cloned public repos (default: ./.showroom_repos)",
+    )
+    parser.add_argument(
+        "--venv-dir",
+        type=Path,
+        default=DEFAULT_VENV_DIR,
+        help="directory for isolated Python venv if needed (default: ./.showroom_venv)",
+    )
+    parser.add_argument(
+        "--no-install",
+        action="store_true",
+        help="do not auto-install missing Python deps into .showroom_venv",
+    )
+    parser.add_argument(
+        "--refresh-repos",
+        action="store_true",
+        help="git pull existing cloned repos before running",
+    )
+    parser.add_argument("--drive", action="store_true", help=argparse.SUPPRESS)
+    return parser
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    parser = build_parser()
+    args = parser.parse_args(raw_argv)
+
+    if args.list:
+        print_list()
+        return 0
+
+    if args.verify_logs:
+        return verify_public_logs()
+
+    if args.logs is not None:
+        tools = resolve_selection(args.logs, args.path) if (args.logs or args.path) else list(TOOLS)
+        return view_public_logs(tools)
+
+    if args.split and not args.drive and not IN_TMUX:
+        return spawn_split_tmux(raw_argv)
+
+    if args.capture_logs:
+        tools = resolve_selection(args.tool, args.path)
+        return capture_public_logs(
+            tools,
+            repos_dir=args.repos_dir,
+            venv_dir=args.venv_dir,
+            allow_install=not args.no_install,
+            refresh_repos=args.refresh_repos,
+        )
+
+    if args.all or args.path or args.tool:
+        tools = resolve_selection(args.tool, args.path)
+        return run_tools_sequence(
+            tools,
+            repos_dir=args.repos_dir,
+            venv_dir=args.venv_dir,
+            allow_install=not args.no_install,
+            refresh_repos=args.refresh_repos,
+        )
+
+    if sys.stdin.isatty():
+        return interactive_menu(
+            repos_dir=args.repos_dir,
+            venv_dir=args.venv_dir,
+            allow_install=not args.no_install,
+            refresh_repos=args.refresh_repos,
+        )
+
+    print_list()
+    print("Non-interactive terminal detected. Pass --all, --path <track>, --tool <slug>, --logs, or --verify-logs.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

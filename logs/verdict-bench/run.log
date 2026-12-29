@@ -1,0 +1,80 @@
+=== SHOWROOM PUBLIC LOG: verdict-bench ===
+Repository:  https://github.com/Alexander-Sorrell-IT/verdict-bench
+Commit:      e934aca350c74490eb4150ca963a13dae1645fb3 (2026-11-20T08:24:39-06:00)
+Captured:    2026-12-29T18:18:22Z
+Platform:    Linux x86_64
+Python:      3.12.3
+Node:        v22.23.5
+
+--- [1/5] Regenerate World 1 (seed 20261120) ---
+$ python3 world/build_world.py
+world: 125 files; tasks: 25; criteria: 87
+  R1 [reconciliation] 4 criteria  gold={"unmatched_entry_ids": ["GL5074", "GL5162", "GL5213", "GL5225", "GL5228", "GL5241", "GL5256"]}
+  R2 [reconciliation] 4 criteria  gold={"bank_only_refs": ["BK90261", "BK90262", "BK90263", "BK90264", "BK90265", "BK90266"], "total_usd": 6398.57}
+  R3 [reconciliation] 4 criteria  gold={"duplicate_pairs": [["GL5040", "GL5261"], ["GL5079", "GL5265"], ["GL5092", "GL5264"], ["GL5124", "GL5263"], [
+  R4 [reconciliation] 4 criteria  gold={"top5": [{"vendor_id": "V010", "usd": 75363.19}, {"vendor_id": "V016", "usd": 72603.19}, {"vendor_id": "V013"
+  R5 [reconciliation] 3 criteria  gold={"late_posted_entry_ids": ["GL5017", "GL5030", "GL5060", "GL5221"]}
+  L1 [log-forensics] 4 criteria  gold={"ips": ["185.19.90.207", "185.204.60.232", "185.26.104.21", "185.77.112.10", "185.94.56.65"]}
+  L2 [log-forensics] 3 criteria  gold={"compromised": [{"ip": "185.19.90.207", "user": "pia.moss", "time": "2026-09-10T06:50:21"}]}
+  L3 [log-forensics] 3 criteria  gold={"usernames": ["ana.quist", "bo.frost", "vik.gray"]}
+  L4 [log-forensics] 4 criteria  gold={"usernames": ["ari.moss", "ben.gray", "gia.ortiz", "sami.holm", "tess.cole"]}
+  L5 [log-forensics] 3 criteria  gold={"accepted_db_admin_logins": 357, "failed_total": 268}
+  C1 [contract-compliance] 4 criteria  gold={"invoice_ids": ["INV-3010", "INV-3014", "INV-3030", "INV-3047", "INV-3053", "INV-3063"]}
+  C2 [contract-compliance] 3 criteria  gold={"invoice_ids": ["INV-3012", "INV-3013", "INV-3016", "INV-3031", "INV-3036", "INV-3071", "INV-3072", "INV-3073
+  C3 [contract-compliance] 3 criteria  gold={"errors": [{"invoice_id": "INV-3003", "correct_total": 4309.78}, {"invoice_id": "INV-3006", "correct_total": 
+  C4 [contract-compliance] 4 criteria  gold={"invoice_ids": ["INV-3007", "INV-3009", "INV-3030", "INV-3034", "INV-3060"]}
+  C5 [contract-compliance] 4 criteria  gold={"vendor_id": "V012", "overbilled_amount": 1176.72, "currency": "USD"}
+  K1 [config-audit] 3 criteria  gold={"services": ["customs-sync", "hr-portal", "tms-core"]}
+  K2 [config-audit] 3 criteria  gold={"bad_admins": {"driver-app": ["nia.park"], "edi-gateway": ["contractor.temp"], "tms-core": ["vik.gray"], "war
+  K3 [config-audit] 3 criteria  gold={"services": ["edi-gateway", "reporting", "warehouse-scan"]}
+  K4 [config-audit] 4 criteria  gold={"services": ["doc-store", "hr-portal", "reporting"]}
+  K5 [config-audit] 4 criteria  gold={"violations_by_rule": {"SB-1": 3, "SB-2": 3, "SB-3": 3, "SB-4": 4, "SB-5": 2}, "clean_services": ["auth-proxy
+  D1 [ops-reporting] 3 criteria  gold={"breaches_by_team": {"Engineering": 11, "Finance": 5, "Ops": 9, "Security": 2}}
+  D2 [ops-reporting] 3 criteria  gold={"p1_closed_count": 26, "p1_median_hours": 2.0}
+  D3 [ops-reporting] 3 criteria  gold={"active_headcount_2026_09_30": {"Engineering": 7, "Finance": 9, "HR": 9, "Ops": 9, "Sales": 7, "Security": 8}
+  D4 [ops-reporting] 4 criteria  gold={"expense_ids": ["X4041", "X4049", "X4061", "X4068", "X4082", "X4087", "X4098", "X4137", "X4155"]}
+  D5 [ops-reporting] 3 criteria  gold={"not_in_master": ["V024"], "inactive_in_master": ["V004", "V023"]}
+-> exit 0 (0.11s)
+
+--- [2/5] Verify world freeze hashes ---
+$ python3 -c '<verify world/FREEZE_world1.json sha256 hashes>'
+FREEZE CHECK: 151 files matched world/FREEZE_world1.json, 0 mismatches
+-> exit 0 (0.04s)
+
+--- [3/5] Independent solver (25/25) & empty baseline (0/25) ---
+$ python3 -I world/selfcheck/independent_solver.py + world/grade_world.py (25 tasks + empty check)
+solved 25
+INDEPENDENT SOLVER (public files only): 25/25 tasks, 87/87 criteria
+EMPTY ANSWER BASELINE (sanity check):   0/25 tasks, 0/87 criteria
+-> exit 0 (1.49s)
+
+--- [4/5] Recompute Arm A (OmniCLI) vs Arm B (Harness²) table ---
+$ python3 world/report.py results/world1_A_B_results.jsonl
+| Arm | Tasks | Attempts | Pass@1 (95% CI) | Criteria passed (95% CI) |
+|---|---|---|---|---|
+| A | 25 | 25 | 72.0% (52%-88%) | 72.0% (52%-88%) |
+| B | 25 | 25 | 68.0% (48%-84%) | 68.0% (48%-84%) |
+
+| Family | Arm A pass / criteria | Arm B pass / criteria |
+|---|---|---|
+| config-audit | 3/5 / 10/17 | 1/5 / 3/17 |
+| contract-compliance | 3/5 / 10/18 | 4/5 / 14/18 |
+| log-forensics | 3/5 / 11/17 | 4/5 / 13/17 |
+| ops-reporting | 4/5 / 13/16 | 4/5 / 12/16 |
+| reconciliation | 5/5 / 19/19 | 4/5 / 15/19 |
+-> exit 0 (0.29s)
+
+--- [5/5] Recompute Arm AF2 (OmniCLI + deterministic gates) table ---
+$ python3 world/report.py results/world1_AF2_results.jsonl
+| Arm | Tasks | Attempts | Pass@1 (95% CI) | Criteria passed (95% CI) |
+|---|---|---|---|---|
+| AF2 | 25 | 25 | 100.0% (100%-100%) | 100.0% (100%-100%) |
+
+| Family | Arm AF2 pass / criteria |
+|---|---|
+| config-audit | 5/5 / 17/17 |
+| contract-compliance | 5/5 / 18/18 |
+| log-forensics | 5/5 / 17/17 |
+| ops-reporting | 5/5 / 16/16 |
+| reconciliation | 5/5 / 19/19 |
+-> exit 0 (0.18s)
